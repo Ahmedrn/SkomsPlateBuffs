@@ -1,5 +1,11 @@
 # Changelog (Forever edition)
 
+## 0.11.1-forever (2026-11-21)
+
+- Aura library: one line per spell, with all its ranks merged ("3 ranks: 1715, 7372, 7373"). Block, Move to and Class apply to every rank.
+- Add your own spell adds every rank of the spell, and the list shows one line per spell; Remove removes all ranks.
+- "Not checked yet" now says what to do: see the aura once out of combat.
+
 ## 0.11.0-forever (2026-11-21)
 
 Fixes from a full code audit:

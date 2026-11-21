@@ -668,6 +668,13 @@ local function PageInterrupts(L)
 end
 
 local function SpellName(id) return C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(id) end
+-- every rank of a spell id (its rank family by name), or just the id
+local function RanksOf(id)
+	local n = SpellName(id)
+	local fam = n and core.RanksByName and core.RanksByName[n:lower()]
+	if fam then for _, rid in ipairs(fam) do if rid == id then return fam end end end
+	return { id }
+end
 
 local function PageSpells(L)
 	L:Title("Spells", "Every spell the categories know, with all Forever ranks. On Forever, spell lists work for debuffs on enemies and buffs on friendly plates.")
@@ -718,7 +725,7 @@ local function PageSpells(L)
 	end
 	c:End()
 
-	c = L:Card("Add your own spell", "Adds a spell id to a category. Useful for Forever spells the built-in lists do not know.")
+	c = L:Card("Add your own spell", "Adds a spell to a category, with every rank of it. Useful for Forever spells the built-in lists do not know.")
 	local nameLine
 	c:Add(Input(c.card, "Spell ID", function() return addId end, function(v) addId = v or ""; nameLine:Update() end))
 	local cats = {}
@@ -743,7 +750,7 @@ local function PageSpells(L)
 	local addBtn = Button(c.card, "Add", function()
 		local id = tonumber(addId)
 		if not id then return end
-		P().customSpells[id] = addCat
+		for _, rid in ipairs(RanksOf(id)) do P().customSpells[rid] = addCat end
 		addId = ""
 		Changed(); custom:Update(); RefreshAll()
 	end, nil, function() return not tonumber(addId) end, true)
@@ -752,10 +759,26 @@ local function PageSpells(L)
 	custom:SetHeight(20)
 	custom.rows = {}
 	function custom:Update()
-		local list = {}
-		for id, cat in pairs(P().customSpells) do if cat then list[#list + 1] = tonumber(id) end end
-		table.sort(list)
-		for i, id in ipairs(list) do
+		-- one line per spell: its ranks are added, moved and removed together
+		local list, byKey = {}, {}
+		for key0, cat in pairs(P().customSpells) do
+			local id = tonumber(key0)
+			if id and cat then
+				local n = SpellName(id)
+				local key = (n and n:lower() or ("#" .. id)) .. "|" .. cat
+				local g = byKey[key]
+				if not g then g = { ids = {} }; byKey[key] = g; list[#list + 1] = g end
+				g.ids[#g.ids + 1] = id
+			end
+		end
+		for _, g in ipairs(list) do table.sort(g.ids); g.id = g.ids[#g.ids] end
+		table.sort(list, function(a, b)
+			local na, nb = SpellName(a.id) or "", SpellName(b.id) or ""
+			if na ~= nb then return na < nb end
+			return a.id < b.id
+		end)
+		for i, g in ipairs(list) do
+			local id = g.id
 			local r = self.rows[i]
 			if not r then
 				r = CreateFrame("Frame", nil, self)
@@ -763,12 +786,13 @@ local function PageSpells(L)
 				r:SetPoint("TOPLEFT", 0, -(i - 1) * 26); r:SetPoint("RIGHT")
 				r.fs = Note(r, "", COL.text, 12)
 				r.fs:SetPoint("LEFT")
-				r.del = Button(r, "Remove", function() P().customSpells[r.id] = nil; Changed(); self:Update() end)
+				r.del = Button(r, "Remove", function() for _, rid in ipairs(r.ids) do P().customSpells[rid] = nil end; Changed(); self:Update() end)
 				r.del:SetPoint("RIGHT")
 				self.rows[i] = r
 			end
-			r.id = id
-			r.fs:SetText(string.format("%s%s |cff888888%d|r  |cff33ff99%s|r", SpellIcon(id), SpellName(id) or "?", id, CAT_NAME[P().customSpells[id]] or "?"))
+			r.id, r.ids = id, g.ids
+			local idText = #g.ids == 1 and tostring(id) or (#g.ids .. " ranks")
+			r.fs:SetText(string.format("%s%s |cff888888%s|r  |cff33ff99%s|r", SpellIcon(id), SpellName(id) or "?", idText, CAT_NAME[P().customSpells[id]] or "?"))
 			r:Show()
 		end
 		for i = #list + 1, #self.rows do self.rows[i]:Hide() end
@@ -1050,15 +1074,35 @@ local function BuildLibraryPage(content, width)
 		local kind, k = HideKey(e, id)
 		return (kind == "name" and P().hiddenNames[k]) or P().hiddenSpells[id] or false
 	end
-	local function SetHidden(e, id, hide)
-		if hide then
-			local kind, k = HideKey(e, id)
-			if kind == "name" then P().hiddenNames[k] = true else P().hiddenSpells[id] = true end
-		else
-			if e.n then P().hiddenNames[e.n:lower()] = nil end
-			P().hiddenSpells[id] = nil
+	-- a line is one spell with all its ranks: blocked when every rank is
+	local function LineHidden(l)
+		for _, id in ipairs(l.ids) do if not IsHidden(l.e, id) then return false end end
+		return true
+	end
+	local function SetHidden(l, hide)
+		for _, id in ipairs(l.ids) do
+			if hide then
+				local kind, k = HideKey(l.e, id)
+				if kind == "name" then P().hiddenNames[k] = true else P().hiddenSpells[id] = true end
+			else
+				if l.e.n then P().hiddenNames[l.e.n:lower()] = nil end
+				P().hiddenSpells[id] = nil
+			end
 		end
 		Changed()
+	end
+	-- every rank of a line: the ones seen plus the known rank family of its name
+	local function AllRanks(l)
+		local out, has = {}, {}
+		local function add(id) if not has[id] then has[id] = true; out[#out + 1] = id end end
+		for _, id in ipairs(l.ids) do add(id) end
+		local fam = l.e.n and core.RanksByName and core.RanksByName[l.e.n:lower()]
+		if fam then for _, id in ipairs(fam) do add(id) end end
+		return out
+	end
+	local function AnyCustom(l)
+		for _, id in ipairs(l.ids) do if P().customSpells[id] then return true end end
+		return false
 	end
 
 	-- which category list holds a spell now (custom moves included)
@@ -1077,12 +1121,7 @@ local function BuildLibraryPage(content, width)
 		return out
 	end
 	local function MoveTo(l, cat)
-		-- every rank when the name is known, else just this id
-		local ids = (l.e.n and core.RanksByName and core.RanksByName[l.e.n:lower()]) or { l.id }
-		local found = false
-		for _, rid in ipairs(ids) do if rid == l.id then found = true end end
-		if not found then ids = { l.id } end
-		for _, rid in ipairs(ids) do P().customSpells[rid] = cat end -- nil: back to the Warmane lists
+		for _, rid in ipairs(AllRanks(l)) do P().customSpells[rid] = cat end -- nil: back to the built-in lists
 		Changed(); list:Update(); RefreshAll()
 	end
 	function OpenMoveMenu(owner, l)
@@ -1098,7 +1137,7 @@ local function BuildLibraryPage(content, width)
 				for _, cat in ipairs(targets) do
 					move:CreateRadio(SpellIcon(CAT_ICON[cat[1]]) .. cat[2], function() return cur == cat[1] end, function() MoveTo(l, cat[1]) end)
 				end
-				if P().customSpells[l.id] then
+				if AnyCustom(l) then
 					root:CreateButton("Back to the built-in lists", function() MoveTo(l, nil) end)
 				end
 			end
@@ -1106,21 +1145,19 @@ local function BuildLibraryPage(content, width)
 			local cls = root:CreateButton("Class")
 			local current = ClassOf(l.e, l.id)
 			local function SetClass(k)
-				local ids = (l.e.n and core.RanksByName and core.RanksByName[l.e.n:lower()]) or { l.id }
-				local has = false
-				for _, rid in ipairs(ids) do if rid == l.id then has = true end end
-				if not has then ids = { l.id } end
-				for _, rid in ipairs(ids) do core.db.global.classOf[rid] = k end
+				for _, rid in ipairs(AllRanks(l)) do core.db.global.classOf[rid] = k end
 				list:Update()
 			end
 			for _, k in ipairs(CLASS_ORDER) do
 				cls:CreateRadio(SourceName(k), function() return current == k end, function() SetClass(k) end)
 			end
 			cls:CreateRadio("Not a class spell", function() return current == "OTHER" end, function() SetClass("OTHER") end)
-			if core.db.global.classOf[l.id] then cls:CreateButton("Automatic", function() SetClass(nil) end) end
+			local anySet = false
+			for _, rid in ipairs(l.ids) do if core.db.global.classOf[rid] then anySet = true end end
+			if anySet then cls:CreateButton("Automatic", function() SetClass(nil) end) end
 			if l.canHide then
-				local hidden = IsHidden(l.e, l.id)
-				root:CreateButton(hidden and "Allow on the plates" or "Block from the plates", function() SetHidden(l.e, l.id, not hidden); list:Update(); RefreshAll() end)
+				local hidden = LineHidden(l)
+				root:CreateButton(hidden and "Allow on the plates" or "Block from the plates", function() SetHidden(l, not hidden); list:Update(); RefreshAll() end)
 			end
 		end)
 	end
@@ -1149,7 +1186,7 @@ local function BuildLibraryPage(content, width)
 		sw.bg = Fill(sw, COL.off)
 		sw.knob = sw:CreateTexture(nil, "ARTWORK")
 		sw.knob:SetSize(16, 16); sw.knob:SetColorTexture(0.95, 0.95, 0.97, 1)
-		sw:SetScript("OnClick", function() local l = r.line; if l and l.canHide then SetHidden(l.e, l.id, not IsHidden(l.e, l.id)); r:Paint() end end)
+		sw:SetScript("OnClick", function() local l = r.line; if l and l.canHide then SetHidden(l, not LineHidden(l)); r:Paint() end end)
 		r.sw = sw
 		r.label = Text(r, 11, COL.dim)
 		r.label:SetPoint("RIGHT", sw, "LEFT", -8, 0)
@@ -1178,14 +1215,14 @@ local function BuildLibraryPage(content, width)
 			end
 			self.head:Hide(); self.bg:Show(); self.icon:Show(); self.name:Show(); self.info:Show(); self.status:Show()
 			local e, id = l.e, l.id
-			local hidden = IsHidden(e, id)
+			local hidden = LineHidden(l)
 			self.icon:SetTexture(C_Spell and C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(id) or 134400)
 			self.icon:SetDesaturated(hidden)
 			self.name:SetText(e.n or "?")
 			self.name:SetTextColor(hidden and COL.dim[1] or COL.text[1], hidden and COL.dim[2] or COL.text[2], hidden and COL.dim[3] or COL.text[3])
-			local parts = { "ID " .. id }
+			local parts = { #l.ids == 1 and ("ID " .. id) or (#l.ids .. " ranks: " .. table.concat(l.ids, ", ", 1, math.min(#l.ids, 6)) .. (#l.ids > 6 and "..." or "")) }
 			local cat = CurrentCat(id)
-			if cat and CAT_NAME[cat] then parts[#parts + 1] = "|cffdddddd" .. CAT_NAME[cat] .. (P().customSpells[id] and " (moved)" or "") .. "|r" end
+			if cat and CAT_NAME[cat] then parts[#parts + 1] = "|cffdddddd" .. CAT_NAME[cat] .. (AnyCustom(l) and " (moved)" or "") .. "|r" end
 			parts[#parts + 1] = (e.e and e.f) and "enemies and friends" or e.e and "enemies" or "friends"
 			if e.x then parts[#parts + 1] = e.x end
 			if l.src then
@@ -1198,10 +1235,20 @@ local function BuildLibraryPage(content, width)
 			local status
 			if hidden then
 				status = "|cffff7766Blocked by you|r"
-			elseif e.tg == nil and e.du == nil then
-				status = "|cffaa8855Not checked yet: seen before this version|r"
+			elseif not l.checked then
+				status = "|cffaa8855Not checked yet: see it once out of combat|r"
 			else
-				local where = core.WhereShown and core.WhereShown(e, id, l.kind) or {}
+				-- where any rank lands (ranks share a name, so they share a row)
+				local where, got = {}, {}
+				for _, rid in ipairs(l.ids) do
+					local me = l.members[rid]
+					if core.WhereShown and not (me.tg == nil and me.du == nil) then
+						for _, w in ipairs(core.WhereShown(me, rid, l.kind) or {}) do
+							local k = w.row .. w.side
+							if not got[k] then got[k] = true; where[#where + 1] = w end
+						end
+					end
+				end
 				if #where == 0 then
 					status = "|cff888888No row shows it|r"
 				else
@@ -1243,11 +1290,6 @@ local function BuildLibraryPage(content, width)
 		if e.du and e.du > 0 and e.du <= (P().foreverShortSeconds or 30) then return true end
 		if e.f then for _, c in ipairs(LIST_CATS) do if core.ids[c] and core.ids[c][id] then return true end end end
 		return false
-	end
-	local function Matches(e, id, q, qid)
-		if q ~= "" and not ((qid and id == qid) or (not qid and e.n and e.n:lower():find(q, 1, true))) then return false end
-		if F.plate ~= "all" and not e[F.plate] then return false end
-		return true
 	end
 	-- A class only gets the spells that belong to a class (Well Fed eaten by a paladin is not a
 	-- paladin spell): the spell has to be in the class spell ranks or the category lists.
@@ -1311,19 +1353,57 @@ local function BuildLibraryPage(content, width)
 		-- counts per caster for the sidebar (with the search and plate filters, any kind)
 		local counts = {}
 		for _, k in ipairs(SOURCES) do counts[k] = 0 end
-		local items = { b = {}, d = {} }
+		-- one line per spell: the ranks of a spell (same name) are merged
+		local fams = {}
 		for id, e in pairs(store) do
-			local useful = (e.d and CouldAppear(e, id, "d")) or (e.b and CouldAppear(e, id, "b"))
-			if useful and Matches(e, id, q, qid) then
-				local src = SourcesOf(e, id)
-				for _, k in ipairs(SOURCES) do if FromSource(src, k) then counts[k] = counts[k] + 1 end end
-				if FromSource(src, F.src) then
-					for _, kind in ipairs({ "b", "d" }) do
-						if e[kind] and (F.kind == "all" or F.kind == kind) and CouldAppear(e, id, kind) then
-							local t = items[kind]
-							t[#t + 1] = { id = id, e = e, src = src, kind = kind, canHide = (kind == "d" and e.e) or (kind == "b" and e.f) or false }
-						end
-					end
+			for _, kind in ipairs({ "b", "d" }) do
+				if e[kind] and CouldAppear(e, id, kind) then
+					local key = kind .. "|" .. (e.n and e.n:lower() or ("#" .. id))
+					local f = fams[key]
+					if not f then f = { kind = kind, key = key, ids = {}, members = {} }; fams[key] = f end
+					f.ids[#f.ids + 1] = id; f.members[id] = e
+				end
+			end
+		end
+		local items = { b = {}, d = {} }
+		local counted = {}
+		for _, f in pairs(fams) do
+			table.sort(f.ids)
+			-- the line shows the rank seen last; flags and casters of all ranks
+			local rep, m = nil, { c = {} }
+			for _, id in ipairs(f.ids) do
+				local e = f.members[id]
+				if not rep or (e.t or 0) > (f.members[rep].t or 0) or ((e.t or 0) == (f.members[rep].t or 0) and id > rep) then rep = id end
+				m.e = m.e or e.e; m.f = m.f or e.f; m.b = m.b or e.b; m.d = m.d or e.d
+				m.x = m.x or e.x
+				if e.c then for k in pairs(e.c) do m.c[k] = true end end
+				if not (e.tg == nil and e.du == nil) then f.checked = true end
+			end
+			local r = f.members[rep]
+			m.n, m.t, m.tg, m.du = r.n, r.t, r.tg, r.du
+			if not next(m.c) then m.c = nil end
+			local hit = q == ""
+			if not hit then
+				for _, id in ipairs(f.ids) do if qid and id == qid then hit = true end end
+				if not qid and m.n and m.n:lower():find(q, 1, true) then hit = true end
+			end
+			if hit and (F.plate == "all" or m[F.plate]) then
+				local src = {}
+				for _, id in ipairs(f.ids) do for k in pairs(SourcesOf(f.members[id], id)) do src[k] = true end end
+				-- a caster known for one rank is known for the spell
+				if src.UNKNOWN then
+					for k in pairs(src) do if k ~= "UNKNOWN" then src.UNKNOWN = nil; break end end
+				end
+				-- the sidebar counts a spell once, buff or debuff
+				local nameKey = f.key:sub(3)
+				if not counted[nameKey] then
+					counted[nameKey] = true
+					for _, k in ipairs(SOURCES) do if FromSource(src, k) then counts[k] = counts[k] + 1 end end
+				end
+				if FromSource(src, F.src) and (F.kind == "all" or F.kind == f.kind) then
+					local t = items[f.kind]
+					t[#t + 1] = { id = rep, ids = f.ids, members = f.members, checked = f.checked, e = m, src = src, kind = f.kind,
+						canHide = (f.kind == "d" and m.e) or (f.kind == "b" and m.f) or false }
 				end
 			end
 		end

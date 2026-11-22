@@ -1,5 +1,10 @@
 # Changelog (Forever edition)
 
+## 0.11.3-forever (2026-11-22)
+
+- Speed list: Aspect of the Cheetah, Aspect of the Pack and Travel Form added.
+- "Hide buffs without a duration" no longer hides the friendly Speed list (Travel Form, Ghost Wolf, Aspects have no duration).
+
 ## 0.11.2-forever (2026-11-22)
 
 - `/skpb dump` also reads every aura in the Aura library and every built-in list id (name, tooltip, icon).

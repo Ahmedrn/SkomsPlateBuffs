@@ -355,7 +355,12 @@ local function BuildLayout(side)
 			-- buffs by spell list (friendly plates only)
 			if side == "friend" then
 				for _, c in ipairs(BUFF_CATS) do
-					if owner[c] == k then add(c, "HELPFUL", Cap({ includeSpellIDs = Without(ids[c]) }), CatColor(c), Prio(c)) end
+					-- class speed boosts (Travel Form, Ghost Wolf, Aspect of the Cheetah...) have no duration
+					-- but always matter, so "Hide buffs without a duration" leaves them alone
+					if owner[c] == k then
+						local cand = { includeSpellIDs = Without(ids[c]) }
+						add(c, "HELPFUL", c == "speed" and cand or Cap(cand), CatColor(c), Prio(c))
+					end
 				end
 			end
 			-- everything else

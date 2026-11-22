@@ -508,7 +508,7 @@ local function PageGeneral(L)
 	c:End()
 	c = L:Card("Buffs without a duration", "Druid forms, stances, paladin auras and other permanent buffs.")
 	c:Add(Switch(c.card, "Hide buffs without a duration", function() return P().sideHideNoDuration end, function(v) P().sideHideNoDuration = v end,
-		"Every row, enemy and friendly plates. The game's filter is a maximum length, so buffs over an hour are hidden too."), true)
+		"Every row, enemy and friendly plates. The game's filter is a maximum length, so buffs over an hour are hidden too. Speed boosts on the friendly Speed list (Travel Form, Ghost Wolf, Aspect of the Cheetah...) always stay."), true)
 	c:End()
 	c = L:Card("Anchor")
 	c:Add(Switch(c.card, "Anchor rows to the health bar", function() return P().sideAnchorHealthBar end, function(v) P().sideAnchorHealthBar = v end, "Off: anchor to the whole nameplate frame."), true)

@@ -1723,6 +1723,9 @@ function core:SetupOptions()
 				for _, id in ipairs(list) do ids[id] = ids[id] or "?" end
 			end
 			for _, id in ipairs(DUMP_EXTRA) do ids[id] = ids[id] or "?" end
+			-- everything the Aura library has met, and every id of the built-in lists
+			for k in pairs(core.db.global.seen or {}) do local id = tonumber(k); if id then ids[id] = ids[id] or "?" end end
+			for _, set in pairs(core.ids or {}) do for id in pairs(set) do ids[id] = ids[id] or "?" end end
 			-- count first: spells already cached load at once, which must not finish the count early
 			for _ in pairs(ids) do left = left + 1 end
 			core.Print("reading %d spells...", left)

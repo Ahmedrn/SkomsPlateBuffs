@@ -1,5 +1,9 @@
 # Changelog (Forever edition)
 
+## 0.11.2-forever (2026-11-22)
+
+- `/skpb dump` also reads every aura in the Aura library and every built-in list id (name, tooltip, icon).
+
 ## 0.11.1-forever (2026-11-21)
 
 - Aura library: one line per spell, with all its ranks merged ("3 ranks: 1715, 7372, 7373"). Block, Move to and Class apply to every rank.

@@ -92,6 +92,7 @@ core.defaultSettings = { profile = {
 	hiddenSpells = {
 		[1326168] = true, -- Dark Inspiration
 		[1324308] = true, -- Ogre Dominance
+		[15271] = true, -- Spirit Tap
 	},
 	hiddenNames = {},
 	timerColors = { white = { 1, 1, 1 }, yellow = { 1, 0.85, 0.1 }, orange = { 1, 0.5, 0 }, red = { 1, 0.1, 0.1 } },

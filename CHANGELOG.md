@@ -1,5 +1,9 @@
 # Changelog (Forever edition)
 
+## 0.11.7-forever (2026-11-23)
+
+- Blocked by default: Spirit Tap (friendly plates; enemy buffs cannot be blocked by spell).
+
 ## 0.11.6-forever (2026-11-23)
 
 - Blocked by default: Ogre Dominance.

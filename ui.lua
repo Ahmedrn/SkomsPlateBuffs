@@ -1086,8 +1086,9 @@ local function BuildLibraryPage(content, width)
 				local kind, k = HideKey(l.e, id)
 				if kind == "name" then P().hiddenNames[k] = true else P().hiddenSpells[id] = true end
 			else
-				if l.e.n then P().hiddenNames[l.e.n:lower()] = nil end
-				P().hiddenSpells[id] = nil
+				-- false, not nil: nil would bring back a spell blocked by default
+				if l.e.n and P().hiddenNames[l.e.n:lower()] ~= nil then P().hiddenNames[l.e.n:lower()] = false end
+				P().hiddenSpells[id] = false
 			end
 		end
 		Changed()

@@ -87,7 +87,12 @@ core.defaultSettings = { profile = {
 	timerColorByTime = true, timerYellowAt = 10, timerOrangeAt = 5, timerRedAt = 3,
 	timerYellowPct = 50, timerOrangePct = 25, timerRedPct = 10,
 	anyBuffsWithShort = false,
-	hiddenSpells = {}, hiddenNames = {},
+	-- spells blocked out of the box (nobody needs them on a plate); unblocking one stores false,
+	-- so the default does not come back
+	hiddenSpells = {
+		[1326168] = true, -- Dark Inspiration
+	},
+	hiddenNames = {},
 	timerColors = { white = { 1, 1, 1 }, yellow = { 1, 0.85, 0.1 }, orange = { 1, 0.5, 0 }, red = { 1, 0.1, 0.1 } },
 } }
 

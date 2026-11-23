@@ -1,5 +1,9 @@
 # Changelog (Forever edition)
 
+## 0.11.5-forever (2026-11-23)
+
+- Built-in default blocks (profile defaults): Dark Inspiration. Allowing a default-blocked spell in the Aura library sticks (stored as false).
+
 ## 0.11.4-forever (2026-11-23)
 
 - New tag category "Forms and stealth" (both plate types): on Forever the game tags Ghost Wolf, Travel Form, Cat/Bear/Moonkin Form, Shadowform and Stealth with the crowd control tag, so they can be shown on enemy plates. No duration cap.

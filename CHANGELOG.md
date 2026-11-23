@@ -1,5 +1,9 @@
 # Changelog (Forever edition)
 
+## 0.11.6-forever (2026-11-23)
+
+- Blocked by default: Ogre Dominance.
+
 ## 0.11.5-forever (2026-11-23)
 
 - Built-in default blocks (profile defaults): Dark Inspiration. Allowing a default-blocked spell in the Aura library sticks (stored as false).

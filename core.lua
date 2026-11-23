@@ -63,6 +63,7 @@ core.defaultSettings = { profile = {
 		tag_extdef = { type = "proc", color = { 0.2, 1, 0.3 } },
 		tag_important = { type = "proc", color = { 1, 0.25, 0.25 } },
 		short = { type = "pixel", color = { 1, 0.55, 0.25 } },
+		tag_forms = { type = "pixel", color = { 0.35, 0.75, 1 } },
 	},
 	rowLeft = Row { enabled = true, max = 3, size = 32, glow = true, onlyMine = false, show = "buffs",
 		cats = { immunity = true, buff_def = true, buff_off = true, tag_bigdef = true, tag_extdef = true, tag_important = true, short = true } },
@@ -102,13 +103,15 @@ local IS_DEBUFF = { cc = true, disarm = true, root = true, healing_reduction = t
 -- cannot assist, helpful lists on units we can. Everything else is the game's own tags and length.
 local WORKS = {
 	cc = "both", root = "enemy", snare = "enemy", disarm = "enemy", healing_reduction = "enemy", interrupt = "enemy",
-	tag_bigdef = "both", tag_extdef = "both", tag_important = "both", short = "both",
+	tag_bigdef = "both", tag_extdef = "both", tag_important = "both", short = "both", tag_forms = "both",
 	immunity = "friend", buff_def = "friend", buff_off = "friend", shield = "friend", speed = "friend", buff_other = "friend",
 }
 core.WORKS = WORKS
 local function Works(c, side) local w = WORKS[c]; return w == "both" or w == side end
-local TAG_CATS = { "tag_bigdef", "tag_extdef", "tag_important" }
-local TAG_TOKEN = { tag_bigdef = "BIG_DEFENSIVE", tag_extdef = "EXTERNAL_DEFENSIVE", tag_important = "IMPORTANT" }
+local TAG_CATS = { "tag_bigdef", "tag_extdef", "tag_important", "tag_forms" }
+-- On Forever the crowd control tag on a BUFF marks shapeshift forms and stealth (Ghost Wolf,
+-- Travel Form, Cat/Bear/Moonkin Form, Shadowform, Stealth): the only way to see those on enemies.
+local TAG_TOKEN = { tag_bigdef = "BIG_DEFENSIVE", tag_extdef = "EXTERNAL_DEFENSIVE", tag_important = "IMPORTANT", tag_forms = "CROWD_CONTROL" }
 
 -- v0.5: the old enemy-buff behaviour (immunity/defensive/offensive lists secretly meaning the
 -- game's tags, plus a global short-buffs switch) becomes real categories; glow types become the
@@ -206,7 +209,7 @@ local PRIO_KEY = {
 	cc = "sidePrioCC", root = "sidePrioRoot", snare = "sidePrioSnare", disarm = "sidePrioDisarm",
 	healing_reduction = "sidePrioHealing", immunity = "sidePrioImmunity", buff_def = "sidePrioDefensive",
 	buff_off = "sidePrioOffensive", shield = "sidePrioShield", speed = "sidePrioSpeed", buff_other = "sidePrioOther",
-	tag_bigdef = "sidePrioImmunity", tag_extdef = "sidePrioDefensive", tag_important = "sidePrioOffensive", short = "sidePrioOffensive",
+	tag_bigdef = "sidePrioImmunity", tag_extdef = "sidePrioDefensive", tag_important = "sidePrioOffensive", short = "sidePrioOffensive", tag_forms = "sidePrioSpeed",
 }
 
 ------------------------------------------------------------------------------------------------
@@ -349,6 +352,8 @@ local function BuildLayout(side)
 			if owner.tag_bigdef == k then add("bigdef", "HELPFUL|BIG_DEFENSIVE", Cap(NotListed()), CatColor("tag_bigdef"), Prio("tag_bigdef") + 0.5) end
 			if owner.tag_extdef == k then add("extdef", NotTags("HELPFUL|EXTERNAL_DEFENSIVE", "tag_extdef"), Cap(NotListed()), CatColor("tag_extdef"), Prio("tag_extdef")) end
 			if owner.tag_important == k then add("imp", NotTags("HELPFUL|IMPORTANT", "tag_important"), Cap(NotListed()), CatColor("tag_important"), Prio("tag_important")) end
+			-- forms and stealth have no duration, so the no-duration filter leaves them alone
+			if owner.tag_forms == k then add("forms", NotTags("HELPFUL|CROWD_CONTROL", "tag_forms"), NotListed(), CatColor("tag_forms"), Prio("tag_forms")) end
 			if owner.short == k then
 				add("short", NotTags("HELPFUL"), NotListed({ maxDuration = P.foreverShortSeconds or 30 }), CatColor("short"), Prio("short") - 0.5)
 			end

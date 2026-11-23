@@ -435,6 +435,7 @@ local CATS = {
 	{ "tag_bigdef", "Big defensives", "Buffs the game itself tags as a big defensive.", "both", "tag" },
 	{ "tag_extdef", "External defensives", "Buffs the game itself tags as an external defensive.", "both", "tag" },
 	{ "tag_important", "Important buffs", "Buffs the game itself tags as important.", "both", "tag" },
+	{ "tag_forms", "Forms and stealth", "Ghost Wolf, Travel Form, Cat, Bear and Moonkin Form, Shadowform, Stealth: the game tags them, so they also work on enemies. Shown even with \"Hide buffs without a duration\" on.", "both", "tag" },
 	{ "short", "Short buffs", "Any other buff that lasts at most the length set on the Enemy buffs page. Catches cooldowns the game does not tag (Recklessness, Death Wish...).", "both", "tag" },
 	{ "immunity", "Immunities", nil, "friend", "list" },
 	{ "buff_def", "Defensive buffs", nil, "friend", "list" },
@@ -450,7 +451,7 @@ for _, c in ipairs(CATS) do CAT_NAME[c[1]] = c[2] end
 local CAT_ICON = {
 	cc = 853, root = 339, snare = 1715, disarm = 676, healing_reduction = 12294, interrupt = 6552,
 	immunity = 642, buff_def = 871, buff_off = 1719, shield = 17, speed = 2983, buff_other = 774, any = 172,
-	tag_bigdef = 871, tag_extdef = 1022, tag_important = 1719, short = 12328,
+	tag_bigdef = 871, tag_extdef = 1022, tag_important = 1719, short = 12328, tag_forms = 2645,
 }
 -- inline spell icon for labels, trimmed like an action button
 local function SpellIcon(id, size)
@@ -1286,7 +1287,7 @@ local function BuildLibraryPage(content, width)
 	local LIST_CATS = { "immunity", "buff_def", "buff_off", "shield", "speed", "buff_other" }
 	local function CouldAppear(e, id, kind)
 		if kind == "d" then return true end
-		if e.tg and (e.tg.BIG_DEFENSIVE or e.tg.EXTERNAL_DEFENSIVE or e.tg.IMPORTANT) then return true end
+		if e.tg and (e.tg.BIG_DEFENSIVE or e.tg.EXTERNAL_DEFENSIVE or e.tg.IMPORTANT or e.tg.CROWD_CONTROL) then return true end
 		if e.du and e.du > 0 and e.du <= (P().foreverShortSeconds or 30) then return true end
 		if e.f then for _, c in ipairs(LIST_CATS) do if core.ids[c] and core.ids[c][id] then return true end end end
 		return false

@@ -1,5 +1,10 @@
 # Changelog (Forever edition)
 
+## 0.11.4-forever (2026-11-23)
+
+- New tag category "Forms and stealth" (both plate types): on Forever the game tags Ghost Wolf, Travel Form, Cat/Bear/Moonkin Form, Shadowform and Stealth with the crowd control tag, so they can be shown on enemy plates. No duration cap.
+- Aura library lists buffs carrying that tag.
+
 ## 0.11.3-forever (2026-11-22)
 
 - Speed list: Aspect of the Cheetah, Aspect of the Pack and Travel Form added.

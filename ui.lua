@@ -432,9 +432,11 @@ local CATS = {
 	{ "disarm", "Disarms", nil, "enemy", "debuff" },
 	{ "healing_reduction", "Healing reduction", nil, "enemy", "debuff" },
 	{ "interrupt", "Interrupt lockouts", "Shown when an enemy's cast is interrupted. Lengths are on the Interrupts page.", "enemy", "debuff" },
-	{ "tag_bigdef", "Big defensives", "Buffs the game itself tags as a big defensive.", "both", "tag" },
-	{ "tag_extdef", "External defensives", "Buffs the game itself tags as an external defensive.", "both", "tag" },
-	{ "tag_important", "Important buffs", "Buffs the game itself tags as important.", "both", "tag" },
+	-- Forever sets none of these three tags (1,138 auras checked on 2026-12-03), so they are
+	-- hidden from the settings (6th field). The code stays, in case the server starts using them.
+	{ "tag_bigdef", "Big defensives", "Buffs the game itself tags as a big defensive.", "both", "tag", true },
+	{ "tag_extdef", "External defensives", "Buffs the game itself tags as an external defensive.", "both", "tag", true },
+	{ "tag_important", "Important buffs", "Buffs the game itself tags as important.", "both", "tag", true },
 	{ "tag_forms", "Forms and stealth", "Ghost Wolf, Travel Form, Cat, Bear and Moonkin Form, Shadowform, Stealth: the game tags them, so they also work on enemies. Shown even with \"Hide buffs without a duration\" on.", "both", "tag" },
 	{ "short", "Short buffs", "Any other buff that lasts at most the length set on the Enemy buffs page. Catches cooldowns the game does not tag (Recklessness, Death Wish...).", "both", "tag" },
 	{ "immunity", "Immunities", nil, "friend", "list" },
@@ -479,7 +481,7 @@ local function CategoryCards(L, get, set, disabled, friendlyOnly)
 	for _, kind in ipairs(KIND_CARD) do
 		local c
 		for _, cat in ipairs(CATS) do
-			if cat[5] == kind[1] and not (friendlyOnly and cat[4] == "enemy") then
+			if cat[5] == kind[1] and not cat[6] and not (friendlyOnly and cat[4] == "enemy") then
 				c = c or L:Card(kind[2], not (friendlyOnly and kind[1] ~= "list") and kind[3] or nil)
 				local label = SpellIcon(CAT_ICON[cat[1]]) .. cat[2] .. (friendlyOnly and "" or WHERE_NOTE[cat[4]] or "")
 				c:Add(Switch(c.card, label, function() return get(cat[1]) end, function(v) set(cat[1], v) end, cat[3], disabled))
@@ -533,7 +535,7 @@ local function RowEditor(L, key)
 	c:Add(Switch(c.card, "Enabled", function() return R().enabled end, function(v) R().enabled = v end))
 	if key == "rowTop1" then
 		c:Add(Switch(c.card, "My debuffs", function() return R().myDebuffs end, function(v) R().myDebuffs = v end,
-			"Your own debuffs on enemies. Crowd control and disarms stay on their row. Hide some on the Spells page."))
+			"Your own debuffs on enemies. Crowd control, disarms and healing reduction stay on their row. Hide some on the Spells page."))
 	else
 		c:Add(Switch(c.card, "Only my auras", function() return R().onlyMine end, function(v) R().onlyMine = v end, "Only auras you cast. These rows take their auras first."))
 	end
@@ -621,7 +623,7 @@ local function PageAppearance(L)
 
 	c = L:Card("Category colours and glow", "Used by rows with Glow on, and by borders set to Category. Forever can only draw still glows: a thin frame or a soft halo.")
 	local list = {}
-	for _, cat in ipairs(CATS) do if cat[1] ~= "any" then list[#list + 1] = { cat[1], cat[2] } end end
+	for _, cat in ipairs(CATS) do if cat[1] ~= "any" and not cat[6] then list[#list + 1] = { cat[1], cat[2] } end end
 	list[#list + 1] = { "mydebuffs", "My debuffs" }
 	for _, it in ipairs(list) do
 		local k = it[1]
@@ -643,7 +645,7 @@ end
 local function PageEnemyBuffs(L)
 	L:Title("Enemy buffs", "In combat Forever hides which buff an enemy has. Addons can only use the game's own tags and how long a buff lasts, so that is all this page offers.")
 	local c = L:Card("What works on enemy plates")
-	c:Line("|cffffffffBig defensives, External defensives, Important buffs|r: whatever the game tags that way.\n|cffffffffShort buffs|r: any other buff up to the length below.\n|cffffffffAny other aura|r: the rest.\nSpell lists (Immunities, Shields, Speed boosts...) only work on friendly plates.", COL.dim)
+	c:Line("|cffffffffForms and stealth|r: the game tags them, so they show on enemies.\n|cffffffffShort buffs|r: any other buff up to the length below.\n|cffffffffAny other aura|r: the rest.\nSpell lists (Immunities, Shields, Speed boosts...) only work on friendly plates.", COL.dim)
 	c:End()
 	c = L:Card("Short buffs", "Catches cooldowns the game does not tag, like Recklessness or Death Wish. Turn the category on in a row (Rows page).")
 	c:Add(Slider(c.card, "Short means up to (seconds)", 5, 120, 1, function() return P().foreverShortSeconds end, function(v) P().foreverShortSeconds = v end, "Total length of the buff, not time left."), true)
@@ -710,17 +712,19 @@ local function PageSpells(L)
 	c:Add(results, true)
 	c:End()
 
-	c = L:Card("My debuffs", "Your debuffs seen on Warmane for this class. Switch one off to hide it from the top row (every Forever rank of it).")
+	c = L:Card("My debuffs", "Debuffs you have put on enemies with this class (from the Aura library). Switch one off to hide it from the top row (every rank of it).")
 	local class = select(2, UnitClass("player"))
-	local names = {}
-	-- the list was recorded on Warmane (3.3.5): leave out what Forever (1.x) does not have
-	local dropped = 0
-	for name in pairs(((P().myDebuffs or {})[class]) or {}) do
-		if core.NOT_ON_FOREVER[name:lower()] then dropped = dropped + 1 else names[#names + 1] = name end
+	local names, have = {}, {}
+	local function addName(name)
+		if name and not have[name] and not core.NOT_ON_FOREVER[name:lower()] then have[name] = true; names[#names + 1] = name end
 	end
+	for _, e in pairs((core.db and core.db.global and core.db.global.seen) or {}) do
+		if e.me and e.d and e.e and e.c and e.c[class] then addName(e.n) end
+	end
+	-- lists imported from the Warmane version, if any
+	for name in pairs(((P().myDebuffs or {})[class]) or {}) do addName(name) end
 	table.sort(names)
-	if #names == 0 then c:Line("Nothing recorded for this class.") end
-	if dropped > 0 then c:Line(dropped .. " Warmane-only spells (TBC and Wrath, not on Forever) are left out.") end
+	if #names == 0 then c:Line("Nothing yet. The addon learns your debuffs when it sees them on an enemy outside combat, for example right after a fight.") end
 	for _, name in ipairs(names) do
 		c:Add(Switch(c.card, NameIcon(name) .. name, function() return not P().myDebuffHidden[name] end, function(v) P().myDebuffHidden[name] = (not v) or nil end))
 	end
@@ -841,7 +845,7 @@ local function SourceColor(k)
 end
 
 local function PageProfiles(L)
-	L:Title("Profiles", "Profiles are shared by every character. Your Warmane profiles were imported on first load.")
+	L:Title("Profiles", "Profiles are shared by every character.")
 	local db = core.db
 	local function list(exceptCurrent)
 		local out = {}

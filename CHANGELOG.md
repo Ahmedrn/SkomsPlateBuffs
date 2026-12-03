@@ -5,6 +5,10 @@
 - Hidden: Big defensives, External defensives and Important buffs. Forever never sets these tags, so the switches did nothing.
 - Spells page, My debuffs: built from the Aura library (debuffs you put on enemies), no longer only from an imported Warmane list.
 - Texts: My debuffs tooltip mentions healing reduction; Profiles page no longer mentions the Warmane import; Enemy buffs page lists what really works.
+- Removed the one-off Warmane import and library restore code, and the unused AceConfig, AceGUI and AceDBOptions libraries (only AceDB is used).
+- Removed the "Reference icon size" setting (text scaling stays automatic, on a 28 px icon).
+- Vindication is on Forever: no longer dropped from My debuffs.
+- New README and .pkgmeta for packaging.
 
 ## 0.12.2-forever (2026-12-03)
 

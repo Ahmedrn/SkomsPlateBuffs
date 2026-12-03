@@ -202,11 +202,11 @@ local function Union(list, into)
 	return into
 end
 
--- Debuffs Ahmed's Warmane profiles recorded that only exist from TBC or Wrath on.
+-- Debuffs a Warmane profile may list that only exist from TBC or Wrath on (not on Forever).
 core.NOT_ON_FOREVER = {
 	["blood frenzy"] = true, ["shattering throw"] = true, ["trauma"] = true, ["unrelenting assault"] = true,
 	["avenger's shield"] = true, ["heart of the crusader"] = true, ["holy vengeance"] = true,
-	["judgements of the just"] = true, ["vindication"] = true,
+	["judgements of the just"] = true,
 }
 -- 1.x debuffs the rank table (from MiniAuras) does not list
 local EXTRA_RANKS = {
@@ -1054,14 +1054,6 @@ core.ForEachPlate = ForEachPlate
 ------------------------------------------------------------------------------------------------
 -- Start up
 ------------------------------------------------------------------------------------------------
-local function DeepCopy(t)
-	local c = {}
-	for k, v in pairs(t) do c[k] = type(v) == "table" and DeepCopy(v) or v end
-	return c
-end
-
-local IMPORT_PROFILE = "Sync_Retail"
-
 -- Aura discovery: out of combat the client tells addons which spell each nameplate aura is, so
 -- every one seen is remembered (account wide) for the Spells page, where it can be hidden.
 core.defaultSettings.global = { seen = {} }
@@ -1156,39 +1148,17 @@ ev:SetScript("OnEvent", function(_, event, arg, ...)
 	if event == "ADDON_LOADED" then
 		if arg ~= ADDON then return end
 		ev:UnregisterEvent("ADDON_LOADED")
-		local imported = false
-		-- v0.1 kept a flat table with no profiles: replace it with the import too
-		if SkomsPlateBuffsDB and not SkomsPlateBuffsDB.profiles then SkomsPlateBuffsDB = nil end
-		if not SkomsPlateBuffsDB and ns.WarmaneDB then
-			SkomsPlateBuffsDB = DeepCopy(ns.WarmaneDB)
-			SkomsPlateBuffsDB.profileKeys = {}
-			SkomsPlateBuffsDB.namespaces = nil
-			imported = true
-		end
-		local default = (SkomsPlateBuffsDB and SkomsPlateBuffsDB.profiles and SkomsPlateBuffsDB.profiles[IMPORT_PROFILE]) and IMPORT_PROFILE or true
-		core.db = LibStub("AceDB-3.0"):New("SkomsPlateBuffsDB", core.defaultSettings, default)
+		core.db = LibStub("AceDB-3.0"):New("SkomsPlateBuffsDB", core.defaultSettings, true)
 		for _, e in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
 			core.db.RegisterCallback(core, e, "ResetSideRows")
 		end
 		P = core.db.profile
 		Migrate(P)
-		-- one-off: put back the library emptied by mistake on 2026-11-20 (import.lua)
-		if ns.SeenRestore and not core.db.global.restored20261120 then
-			local seen = core.db.global.seen
-			for id, e in pairs(ns.SeenRestore) do if not seen[id] then seen[id] = e end end
-			core.db.global.restored20261120 = true
-		end
-		if ns.SeenRestore2 and not core.db.global.restored20261120b then
-			local seen = core.db.global.seen
-			for id, e in pairs(ns.SeenRestore2) do if not seen[id] then seen[id] = e end end
-			core.db.global.restored20261120b = true
-		end
 		core.db.global.classOf = core.db.global.classOf or {}
 		-- /skpb dump output only has to survive one save (it is read from the file outside the game)
 		core.db.global.spellDump = nil
 		for _ in pairs(core.db.global.seen) do core.seenCount = core.seenCount + 1 end
 		if core.SetupOptions then core:SetupOptions() end
-		if imported then Print("your Warmane settings were imported (all profiles). This character uses \"%s\"; change it in /skpb, Profiles.", core.db:GetCurrentProfile()) end
 		if not (C_NamePlate and pcall(CreateFrame, "AuraContainer", nil, nil, "CustomAuraContainerTemplate")) then
 			Print("this client has no AuraContainer frames, so the plates cannot be drawn here.")
 			return

@@ -1,15 +1,20 @@
 # Skom's Plate Buffs (Forever edition)
 
-Port of [Skom's Plate Buffs](https://github.com/Ahmedrn/SkomsPlateBuffs) for the WoW Forever server: a 12.x client running 1.x spell data.
+Shows the auras that matter around nameplates, in rows you set up yourself: cooldowns on the left, crowd control on the right, your own debuffs on top, and up to five extra rows above the plate. Made for the WoW Forever server.
 
-Same rows, categories and profiles as the Warmane (3.3.5a) version, drawn with the client's own AuraContainer frames, because in combat Forever hides aura spell ids and the combat log from addons.
+## What it shows
 
-- **Enemy debuffs** (crowd control, roots, snares, disarms, healing reduction, my debuffs) by spell list. The lists in `data.lua` are built from Forever's own spell data.
-- **Enemy buffs** by the game's own tags (big defensive, external defensive, important), plus short buffs and any other aura.
-- **Friendly buffs** by spell list (immunities, defensives, offensives, shields, speed boosts, other).
-- **Interrupt lockouts** from cast-interrupted events.
-- **Aura library**: every aura met on nameplates out of combat, by class, with a block switch and right-click "Move to".
+- **Enemy debuffs** by spell list: crowd control, roots, snares, disarms, healing reduction, and your own debuffs. The lists are built from Forever's own spell data.
+- **Enemy buffs**: in combat the game hides which buff an enemy has, so these use what the game still tells addons: forms and stealth, short buffs (up to a length you choose) and any other aura.
+- **Friendly buffs** by spell list: immunities, defensives, offensives, shields, speed boosts and HoTs.
+- **Interrupt lockouts** when an enemy's cast is interrupted, with your own kicks recognised.
+- **Aura library**: every aura the addon has seen on a nameplate, by class, with a switch to block it and a right-click menu to move it to another category.
 
-`/skpb` opens the settings, `/skpb test` toggles the preview on your target.
+## Commands
 
-The `main` branch is the Warmane version.
+- `/skpb` opens the settings.
+- `/skpb test` shows sample auras on your target so you can place the rows.
+
+## Limits on Forever
+
+In combat the client hides aura spell ids from addons and the combat log is not available, so the rows are drawn by the client's own aura frames and can only filter by what the client allows. The settings only offer what really works.

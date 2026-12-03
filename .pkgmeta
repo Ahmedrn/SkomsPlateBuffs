@@ -1,0 +1,6 @@
+package-as: SkomsPlateBuffs
+
+ignore:
+  - _old
+  - README.md
+  - "*.zip"

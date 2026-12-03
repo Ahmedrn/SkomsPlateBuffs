@@ -1,5 +1,9 @@
 # Changelog (Forever edition)
 
+## 0.12.1-forever (2026-12-03)
+
+- With "My debuffs" on, your own healing reduction (Mortal Strike...) now stays on the row that shows healing reduction, like crowd control and disarms, instead of going to the top row.
+
 ## 0.12.0-forever (2026-12-03)
 
 - Spell lists: added Forever auras found in the Aura library and checked against their tooltips. Defensive: Iron Creed, Redoubt, Shieldsworn, Escape Artist. Shield: Divine Aegis, Light's Fury, Jang'thraze. Offensive: Bladestorm (Paladin), Elune's Light, Eureka!. Speed: Speed.

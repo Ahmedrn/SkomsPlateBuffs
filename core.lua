@@ -103,6 +103,8 @@ core.defaultSettings = { profile = {
 ------------------------------------------------------------------------------------------------
 local DEBUFF_CATS = { "cc", "disarm", "root", "healing_reduction", "snare" }
 local BUFF_CATS = { "immunity", "buff_def", "buff_off", "shield", "speed", "buff_other" }
+-- my own debuffs of these kinds stay on the row that shows them, even with "My debuffs" on
+local STAYS_ON_ROW = { cc = true, disarm = true, healing_reduction = true }
 local IS_DEBUFF = { cc = true, disarm = true, root = true, healing_reduction = true, snare = true, interrupt = true }
 
 -- What can really work on Forever, per kind of plate. In combat the client hides aura spell ids,
@@ -332,7 +334,7 @@ local function BuildLayout(side)
 			local exclude = {}
 			-- (also what an "only my auras" row takes: my debuffs on that row's lists stay there)
 			for _, c in ipairs(DEBUFF_CATS) do
-				if owner[c] and owner[c] ~= k and (c == "cc" or c == "disarm" or P[owner[c]].onlyMine) then Union({ c }, exclude) end
+				if owner[c] and owner[c] ~= k and (STAYS_ON_ROW[c] or P[owner[c]].onlyMine) then Union({ c }, exclude) end
 			end
 			for name, hidden in pairs(P.myDebuffHidden or {}) do if hidden then IdsForName(name, exclude) end end
 			for id in pairs(hiddenIds) do exclude[id] = true end
@@ -350,7 +352,7 @@ local function BuildLayout(side)
 						local cand = { includeSpellIDs = Without(ids[c]) }
 						local f = "HARMFUL|!CROWD_CONTROL"
 						-- my own go to the top row first, unless this row only shows my auras
-						if myRow and not mineOnly and c ~= "cc" and c ~= "disarm" then cand.isFromPlayerOrPlayerPet = false; f = f .. "|!PLAYER" end
+						if myRow and not mineOnly and not STAYS_ON_ROW[c] then cand.isFromPlayerOrPlayerPet = false; f = f .. "|!PLAYER" end
 						add(c, f, cand, CatColor(c), Prio(c), true)
 					end
 				end

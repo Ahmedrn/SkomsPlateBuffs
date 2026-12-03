@@ -1,5 +1,10 @@
 # Changelog (Forever edition)
 
+## 0.12.0-forever (2026-12-03)
+
+- Spell lists: added Forever auras found in the Aura library and checked against their tooltips. Defensive: Iron Creed, Redoubt, Shieldsworn, Escape Artist. Shield: Divine Aegis, Light's Fury, Jang'thraze. Offensive: Bladestorm (Paladin), Elune's Light, Eureka!. Speed: Speed.
+- Aura library now records up to 5000 auras (was 2000).
+
 ## 0.11.7-forever (2026-11-23)
 
 - Blocked by default: Spirit Tap (friendly plates; enemy buffs cannot be blocked by spell).

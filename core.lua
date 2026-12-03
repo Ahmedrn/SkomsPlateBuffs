@@ -1054,7 +1054,7 @@ local IMPORT_PROFILE = "Sync_Retail"
 -- Aura discovery: out of combat the client tells addons which spell each nameplate aura is, so
 -- every one seen is remembered (account wide) for the Spells page, where it can be hidden.
 core.defaultSettings.global = { seen = {} }
-local SEEN_MAX = 2000
+local SEEN_MAX = 5000
 core.seenCount = 0
 local function Record(unit)
 	if InCombatLockdown() or not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then return end

@@ -253,6 +253,10 @@ ns.SpellCategory = {
 		[19752] = true, -- Divine Intervention
 	},
 	buff_def = {
+		[1311033] = true, -- Iron Creed (Forever, added 0.12.0)
+		[20128] = true, -- Redoubt (Forever, added 0.12.0)
+		[1328551] = true, -- Shieldsworn (Forever, added 0.12.0)
+		[20589] = true, -- Escape Artist (Forever, added 0.12.0)
 		[871] = true, -- Shield Wall
 		[1044] = true, -- Blessing of Freedom
 		[2565] = true, -- Shield Block
@@ -285,6 +289,9 @@ ns.SpellCategory = {
 		[1310897] = true, -- Voice of Truth
 	},
 	buff_off = {
+		[9632] = true, -- Bladestorm (Forever, added 0.12.0)
+		[1259799] = true, -- Elune's Light (Forever, added 0.12.0)
+		[1259817] = true, -- Eureka! (Forever, added 0.12.0)
 		[1719] = true, -- Recklessness
 		[3045] = true, -- Rapid Fire
 		[5217] = true, -- Tiger's Fury
@@ -313,6 +320,9 @@ ns.SpellCategory = {
 		[425336] = true, -- Rage of the Farseer
 	},
 	shield = {
+		[431624] = true, -- Divine Aegis (Forever, added 0.12.0)
+		[1310927] = true, -- Light's Fury (Forever, added 0.12.0)
+		[11657] = true, -- Jang'thraze (Forever, added 0.12.0)
 		[17] = true, -- Power Word: Shield
 		[543] = true, -- Fire Ward
 		[592] = true, -- Power Word: Shield
@@ -361,6 +371,7 @@ ns.SpellCategory = {
 		[1311015] = true, -- Templar's Bulwark
 	},
 	speed = {
+		[1309728] = true, -- Speed (Forever, added 0.12.0)
 		[783] = true, -- Travel Form
 		[1850] = true, -- Dash
 		[2379] = true, -- Speed

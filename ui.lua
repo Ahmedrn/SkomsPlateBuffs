@@ -1713,6 +1713,12 @@ function core:SetupOptions()
 	SlashCmdList.SKOMSPLATEBUFFS = function(msg)
 		msg = (msg or ""):lower()
 		if msg:match("^%s*test") then core:ToggleTest(); RefreshAll(); return end
+		if msg:match("^%s*enemylists") then
+			local P = core.db.profile
+			P.tryEnemyBuffLists = not P.tryEnemyBuffLists
+			core.Print("experiment: buff spell lists on enemy plates %s.", P.tryEnemyBuffLists and "|cff00ff00ON|r" or "|cffff5555OFF|r")
+			core:ResetSideRows(); RefreshAll(); return
+		end
 		if msg:match("^%s*dump") then
 			-- writes name and tooltip text of every class spell of Forever's trainer data into the
 			-- saved variables, so they can be read outside the game and sorted into categories

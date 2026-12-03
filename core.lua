@@ -116,7 +116,16 @@ local WORKS = {
 	immunity = "friend", buff_def = "friend", buff_off = "friend", shield = "friend", speed = "friend", buff_other = "friend",
 }
 core.WORKS = WORKS
-local function Works(c, side) local w = WORKS[c]; return w == "both" or w == side end
+-- EXPERIMENT (/skpb enemylists): try the buff spell lists on enemy plates too. Unknown whether
+-- the client honours a spell id list on an enemy's buffs; if it ignores it, the row fills with
+-- every enemy buff, which is the answer.
+local BUFF_CAT = { immunity = true, buff_def = true, buff_off = true, shield = true, speed = true, buff_other = true }
+local function EnemyLists() return P and P.tryEnemyBuffLists end
+local function Works(c, side)
+	local w = WORKS[c]
+	if side == "enemy" and BUFF_CAT[c] and EnemyLists() then return true end
+	return w == "both" or w == side
+end
 local TAG_CATS = { "tag_bigdef", "tag_extdef", "tag_important", "tag_forms" }
 -- On Forever the crowd control tag on a BUFF marks shapeshift forms and stealth (Ghost Wolf,
 -- Travel Form, Cat/Bear/Moonkin Form, Shadowform, Stealth): the only way to see those on enemies.
@@ -277,7 +286,7 @@ local function BuildLayout(side)
 	end
 	-- friendly plates: buffs on a spell list that a row shows stay with that list
 	local listed = {}
-	if side == "friend" then for _, c in ipairs(BUFF_CATS) do if owner[c] then Union({ c }, listed) end end end
+	if side == "friend" or EnemyLists() then for _, c in ipairs(BUFF_CATS) do if owner[c] then Union({ c }, listed) end end end
 	-- spells hidden on the Spells page: the client only honours id lists on harmful auras of
 	-- enemies and helpful auras of friends, so that is where hiding works
 	local hiddenIds = {}
@@ -367,7 +376,7 @@ local function BuildLayout(side)
 				add("short", NotTags("HELPFUL"), NotListed({ maxDuration = P.foreverShortSeconds or 30 }), CatColor("short"), Prio("short") - 0.5)
 			end
 			-- buffs by spell list (friendly plates only)
-			if side == "friend" then
+			if side == "friend" or EnemyLists() then
 				for _, c in ipairs(BUFF_CATS) do
 					-- class speed boosts (Travel Form, Ghost Wolf, Aspect of the Cheetah...) have no duration
 					-- but always matter, so "Hide buffs without a duration" leaves them alone

@@ -1,5 +1,9 @@
 # Changelog (Forever edition)
 
+## 0.12.2-forever (2026-12-03)
+
+- Experiment: `/skpb enemylists` toggles the buff spell lists (immunity, defensive, offensive, shield, speed, other) on enemy plates too, to find out whether the client honours them there.
+
 ## 0.12.1-forever (2026-12-03)
 
 - With "My debuffs" on, your own healing reduction (Mortal Strike...) now stays on the row that shows healing reduction, like crowd control and disarms, instead of going to the top row.

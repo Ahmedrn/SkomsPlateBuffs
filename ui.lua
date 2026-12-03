@@ -711,7 +711,7 @@ local function PageSpells(L)
 	c:Add(results, true)
 	c:End()
 
-	c = L:Card("My debuffs", "Debuffs you have put on enemies with this class (from the Aura library). Switch one off to hide it from the top row (every rank of it).")
+	c = L:Card("My debuffs", "Debuffs your class puts on enemies. Switch one off to hide it from the top row (every rank of it).")
 	local class = select(2, UnitClass("player"))
 	local names, have = {}, {}
 	local function addName(name)
@@ -732,10 +732,12 @@ local function PageSpells(L)
 			if e.n then icons[e.n] = icons[e.n] or id end
 		end
 	end
+	-- built in: what players of this class were seen putting on enemies
+	for _, name in ipairs(((core.Curated or {}).debuffs or {})[class] or {}) do addName(name) end
 	-- lists imported from the Warmane version, if any
 	for name in pairs(((P().myDebuffs or {})[class]) or {}) do addName(name) end
 	table.sort(names)
-	if #names == 0 then c:Line("Nothing yet. The addon learns your debuffs when it sees them on an enemy outside combat, for example right after a fight.") end
+	if #names == 0 then c:Line("No debuffs known for this class.") end
 	for _, name in ipairs(names) do
 		local icon = NameIcon(name)
 		if icon == "" and icons[name] then icon = SpellIcon(icons[name]) end

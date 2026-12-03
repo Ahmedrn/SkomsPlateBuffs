@@ -1154,4 +1154,17 @@ ns.Curated = {
 		[1329326] = "Subtlety",
 	},
 	excluded = {},
+	-- debuffs each class puts on enemies (Spells page, My debuffs): seen in the Aura library on
+	-- players of that class, plus the class spells of the debuff lists and a few 1.x classics
+	debuffs = {
+		DRUID = { "Bash", "Challenging Roar", "Demoralizing Roar", "Entangling Roots", "Faerie Fire", "Feral Charge", "Hibernate", "Hurricane", "Insect Swarm", "Lacerate", "Moonfire", "Pounce", "Pounce Bleed", "Rake", "Rip", "Starfire Stun" },
+		HUNTER = { "Concussive Shot", "Counterattack", "Entrapment", "Explosive Trap", "Freezing Trap", "Frost Trap", "Growl", "Hunter's Mark", "Immolation Trap", "Improved Concussive Shot", "Intimidation", "Scare Beast", "Scatter Shot", "Scorpid Sting", "Serpent Sting", "Viper Sting", "Wing Clip" },
+		MAGE = { "Arcane Blast", "Blast Wave", "Chilled", "Cone of Cold", "Counterspell - Silenced", "Fire Vulnerability", "Fireball", "Flamestrike", "Frost Nova", "Frostbite", "Frostbolt", "Frostfire Bolt", "Impact", "Polymorph", "Pyroblast", "Winter's Chill" },
+		PALADIN = { "Consecration", "Hammer of Justice", "Holy Wrath", "Judgement of Justice", "Judgement of Light", "Judgement of Wisdom", "Judgement of the Crusader", "Repentance", "Turn Undead", "Vindication" },
+		PRIEST = { "Blackout", "Chastise", "Devouring Plague", "Hex of Weakness", "Holy Fire", "Mind Control", "Mind Flay", "Mind Soothe", "Psychic Scream", "Shackle Undead", "Shadow Weaving", "Shadow Word: Pain", "Starshards", "Touch of Weakness", "Vampiric Embrace" },
+		ROGUE = { "Blind", "Cheap Shot", "Crippling Poison", "Deadly Poison", "Deadly Poison II", "Deadly Poison III", "Deadly Poison IV", "Death Mark", "Distract", "Expose Armor", "Garrote", "Gouge", "Hemorrhage", "Kidney Shot", "Mind-numbing Poison", "Riposte", "Rupture", "Sap", "Wound Poison" },
+		SHAMAN = { "Earthbind", "Flame Shock", "Frost Shock", "Frostbrand Attack", "Stormstrike" },
+		WARLOCK = { "Aftermath", "Bane of Agony", "Banish", "Corruption", "Curse of Exhaustion", "Curse of Recklessness", "Curse of Tongues", "Curse of Weakness", "Curse of the Elements", "Death Coil", "Drain Life", "Drain Soul", "Fear", "Howl of Terror", "Immolate", "Seduction", "Shadow Vulnerability", "Siphon Life", "Spell Lock" },
+		WARRIOR = { "Challenging Shout", "Charge Stun", "Concussion Blow", "Deep Wound", "Demoralizing Shout", "Disarm", "Hamstring", "Intercept", "Intercept Stun", "Intimidating Shout", "Mocking Blow", "Mortal Strike", "Piercing Howl", "Rend", "Silenced", "Sunder Armor", "Taunt", "Thunder Clap" },
+	},
 }

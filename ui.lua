@@ -826,12 +826,28 @@ end
 
 -- Aura library: everything seen on nameplates out of combat, grouped by caster, class and kind
 local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
+-- talent trees (1.x), for the spec tabs of the Aura library
+local SPECS = {
+	WARRIOR = { "Arms", "Fury", "Protection" }, PALADIN = { "Holy", "Protection", "Retribution" },
+	HUNTER = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Combat", "Subtlety" },
+	PRIEST = { "Discipline", "Holy", "Shadow" }, SHAMAN = { "Elemental", "Enhancement", "Restoration" },
+	MAGE = { "Arcane", "Fire", "Frost" }, WARLOCK = { "Affliction", "Demonology", "Destruction" },
+	DRUID = { "Balance", "Feral", "Restoration" },
+}
+local SpecOf -- Aura library
+-- racial abilities and their auras (1.x); others can be set with right-click, Belongs to
+local RACIAL_NAMES = {
+	["war stomp"] = true, ["berserking"] = true, ["blood fury"] = true, ["stoneform"] = true, ["shadowmeld"] = true,
+	["will of the forsaken"] = true, ["escape artist"] = true, ["perception"] = true, ["cannibalize"] = true,
+}
 local SRC_ORDER = { OTHER = 15, NPC = 20, UNKNOWN = 30 }
 for i, c in ipairs(CLASS_ORDER) do SRC_ORDER[c] = i end
 local ROW_NAME = { rowLeft = "Left row", rowRight = "Right row", rowTop1 = "Top row", rowTop2 = "Extra 1", rowTop3 = "Extra 2", rowTop4 = "Extra 3", rowTop5 = "Extra 4", rowTop6 = "Extra 5" }
 local function SourceName(k)
 	if k == "NPC" then return "NPCs" end
 	if k == "OTHER" then return "Items & other" end
+	if k == "RACIAL" then return "Racials" end
+	if k == "EXCLUDED" then return "Not tracked" end
 	if k == "UNKNOWN" then return "Caster unknown" end
 	return (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[k]) or (k:sub(1, 1) .. k:sub(2):lower())
 end
@@ -840,6 +856,7 @@ local function SourceColor(k)
 	if c then return c.r, c.g, c.b end
 	if k == "NPC" then return 0.9, 0.8, 0.5 end
 	if k == "OTHER" then return 0.85, 0.85, 0.85 end
+	if k == "RACIAL" then return 0.95, 0.78, 0.5 end
 	return COL.dim[1], COL.dim[2], COL.dim[3]
 end
 
@@ -941,6 +958,8 @@ local function SetSourceIcon(tex, k)
 	tex:SetTexCoord(0, 1, 0, 1)
 	if k == "NPC" then tex:SetTexture(134400); pcall(tex.SetAtlas, tex, "questnormal"); return end
 	if k == "OTHER" then tex:SetTexture("Interface\\Icons\\INV_Misc_Bag_07"); tex:SetTexCoord(0.07, 0.93, 0.07, 0.93); return end
+	if k == "RACIAL" then tex:SetTexture("Interface\\Icons\\Ability_WarStomp"); tex:SetTexCoord(0.07, 0.93, 0.07, 0.93); return end
+	if k == "EXCLUDED" then tex:SetTexture("Interface\\Buttons\\UI-GroupLoot-Pass-Up"); return end
 	if k == "UNKNOWN" or k == "all" then tex:SetTexture(134400) return end
 	local ok = pcall(tex.SetAtlas, tex, "classicon-" .. k:lower())
 	if ok and tex:GetAtlas() then return end
@@ -1035,7 +1054,8 @@ local function BuildLibraryPage(content, width)
 	local srcBtns = {}
 	local SOURCES = { "all" }
 	for _, k in ipairs(CLASS_ORDER) do SOURCES[#SOURCES + 1] = k end
-	SOURCES[#SOURCES + 1] = "OTHER"; SOURCES[#SOURCES + 1] = "NPC"; SOURCES[#SOURCES + 1] = "UNKNOWN"
+	SOURCES[#SOURCES + 1] = "OTHER"; SOURCES[#SOURCES + 1] = "RACIAL"; SOURCES[#SOURCES + 1] = "NPC"; SOURCES[#SOURCES + 1] = "UNKNOWN"
+	SOURCES[#SOURCES + 1] = "EXCLUDED"
 	for i, k in ipairs(SOURCES) do
 		local b = CreateFrame("Button", nil, side)
 		b:SetHeight(28)
@@ -1055,20 +1075,77 @@ local function BuildLibraryPage(content, width)
 		b.fs:SetText(k == "all" and "Everyone" or SourceName(k))
 		b.count = Text(b, 11, COL.dim)
 		b.count:SetPoint("RIGHT", -10, 0)
-		b:SetScript("OnClick", function() F.src = k; list:Update() end)
+		b:SetScript("OnClick", function() F.src = k; F.spec = "all"; list:Update() end)
 		srcBtns[k] = b
+	end
+
+	-- spec tabs, above the list when a class is picked
+	local specBar = CreateFrame("Frame", nil, page)
+	specBar:SetPoint("TOPLEFT", side, "TOPRIGHT", 12, 0)
+	specBar:SetHeight(26)
+	local specBtns = {}
+	for i = 1, 6 do
+		local b = CreateFrame("Button", nil, specBar)
+		b:SetHeight(26)
+		b.bg = Fill(b, { 0.15, 0.155, 0.175, 1 })
+		b.fs = Text(b, 12); b.fs:SetPoint("CENTER")
+		b:SetScript("OnClick", function(self) F.spec = self.value; list:Update() end)
+		specBtns[i] = b
+	end
+	local function PaintSpecBar()
+		local specs = SPECS[F.src]
+		specBar:SetShown(specs ~= nil)
+		if not specs then return end
+		local tabs = { { "all", "All" } }
+		for _, s in ipairs(specs) do tabs[#tabs + 1] = { s, s } end
+		tabs[#tabs + 1] = { "ALL", "Whole class" }
+		tabs[#tabs + 1] = { "none", "Not set" }
+		local x = 0
+		for i, b in ipairs(specBtns) do
+			local t = tabs[i]
+			if t then
+				b.value = t[1]; b.fs:SetText(t[2])
+				b:SetWidth(b.fs:GetStringWidth() + 22)
+				b:ClearAllPoints(); b:SetPoint("LEFT", x, 0); x = x + b:GetWidth() + 1
+				local on = (F.spec or "all") == t[1]
+				b.bg:SetColorTexture(on and COL.accent[1] * 0.3 or 0.15, on and COL.accent[2] * 0.3 or 0.155, on and COL.accent[3] * 0.3 or 0.175, 1)
+				b.fs:SetTextColor(on and COL.accent[1] or COL.text[1], on and COL.accent[2] or COL.text[2], on and COL.accent[3] or COL.text[3])
+				b:Show()
+			else b:Hide() end
+		end
+		specBar:SetWidth(math.max(1, x))
 	end
 
 	-- right: the list
 	local scroll = MakeScroll(page)
-	scroll:SetPoint("TOPLEFT", side, "TOPRIGHT", 12, 0)
-	scroll:SetPoint("BOTTOMRIGHT", -PAD, PAD + 22)
+	local function AnchorScroll()
+		scroll:ClearAllPoints()
+		if specBar:IsShown() then scroll:SetPoint("TOPLEFT", side, "TOPRIGHT", 12, -32)
+		else scroll:SetPoint("TOPLEFT", side, "TOPRIGHT", 12, 0) end
+		scroll:SetPoint("BOTTOMRIGHT", -PAD, PAD + 22)
+	end
+	AnchorScroll()
 	local status = Note(page, "", COL.dim, 11)
 	status:SetPoint("BOTTOMLEFT", side, "BOTTOMRIGHT", 12, -2)
 	local ROW_H, MAX_ROWS = 38, 400
 	local rows = {}
 
 	local OpenMoveMenu, ClassOf -- below
+	-- a line (or family) is not tracked / has a spec when any of its ranks has
+	local function IsExcluded(l)
+		local c = core.Curated and core.Curated.excluded
+		for _, id in ipairs(l.ids) do
+			if core.db.global.excluded[id] or (c and c[id] and core.db.global.excluded[id] ~= false) then return true end
+		end
+		return false
+	end
+	function SpecOf(l)
+		local c = core.Curated and core.Curated.specOf
+		for _, id in ipairs(l.ids) do
+			local s = core.db.global.specOf[id] or (c and c[id])
+			if s then return s end
+		end
+	end
 	local function HideKey(e, id)
 		local key = e.n and e.n:lower()
 		if key and core.RanksByName and core.RanksByName[key] then return "name", key end
@@ -1147,7 +1224,7 @@ local function BuildLibraryPage(content, width)
 				end
 			end
 			-- the class it belongs to (saved for every rank, account wide)
-			local cls = root:CreateButton("Class")
+			local cls = root:CreateButton("Belongs to")
 			local current = ClassOf(l.e, l.id)
 			local function SetClass(k)
 				for _, rid in ipairs(AllRanks(l)) do core.db.global.classOf[rid] = k end
@@ -1156,10 +1233,32 @@ local function BuildLibraryPage(content, width)
 			for _, k in ipairs(CLASS_ORDER) do
 				cls:CreateRadio(SourceName(k), function() return current == k end, function() SetClass(k) end)
 			end
-			cls:CreateRadio("Not a class spell", function() return current == "OTHER" end, function() SetClass("OTHER") end)
+			cls:CreateRadio("Racial", function() return current == "RACIAL" end, function() SetClass("RACIAL") end)
+			cls:CreateRadio("Item or other", function() return current == "OTHER" end, function() SetClass("OTHER") end)
 			local anySet = false
 			for _, rid in ipairs(l.ids) do if core.db.global.classOf[rid] then anySet = true end end
 			if anySet then cls:CreateButton("Automatic", function() SetClass(nil) end) end
+			-- spec, for a class spell (saved for every rank, account wide)
+			if SPECS[current] then
+				local cur = SpecOf(l)
+				local sp = root:CreateButton("Spec")
+				local function SetSpec(v)
+					for _, rid in ipairs(AllRanks(l)) do core.db.global.specOf[rid] = v end
+					list:Update()
+				end
+				for _, s in ipairs(SPECS[current]) do
+					sp:CreateRadio(s, function() return cur == s end, function() SetSpec(s) end)
+				end
+				sp:CreateRadio("Whole class", function() return cur == "ALL" end, function() SetSpec("ALL") end)
+				sp:CreateButton("Not set", function() SetSpec(nil) end)
+			end
+			-- not tracked: the addon ignores it everywhere (built into the release later)
+			local excluded = IsExcluded(l)
+			root:CreateButton(excluded and "Track again" or "Don't track in the addon", function()
+				-- false, not nil: "track again" also has to beat the built-in list
+				for _, rid in ipairs(AllRanks(l)) do core.db.global.excluded[rid] = not excluded end
+				Changed(); list:Update(); RefreshAll()
+			end)
 			if l.canHide then
 				local hidden = LineHidden(l)
 				root:CreateButton(hidden and "Allow on the plates" or "Block from the plates", function() SetHidden(l, not hidden); list:Update(); RefreshAll() end)
@@ -1307,8 +1406,9 @@ local function BuildLibraryPage(content, width)
 	-- those spells on this client, or what you set with right-click
 	local byName
 	function ClassOf(e, id)
-		local set = core.db.global.classOf and core.db.global.classOf[id]
+		local set = (core.db.global.classOf and core.db.global.classOf[id]) or (core.Curated and core.Curated.classOf[id])
 		if set then return set end
+		if e.n and RACIAL_NAMES[e.n:lower()] then return "RACIAL" end
 		if core.ClassBySpell and core.ClassBySpell[id] then return core.ClassBySpell[id] end
 		local key = e.n and e.n:lower()
 		if not key then return end
@@ -1347,7 +1447,8 @@ local function BuildLibraryPage(content, width)
 		return out
 	end
 	local function FromSource(src, k)
-		return k == "all" or src[k] or false
+		if k == "all" then return not src.EXCLUDED end
+		return src[k] or false
 	end
 
 	list = {}
@@ -1399,13 +1500,20 @@ local function BuildLibraryPage(content, width)
 				if src.UNKNOWN then
 					for k in pairs(src) do if k ~= "UNKNOWN" then src.UNKNOWN = nil; break end end
 				end
+				-- not tracked: only in its own bucket
+				if IsExcluded(f) then src = { EXCLUDED = true } end
 				-- the sidebar counts a spell once, buff or debuff
 				local nameKey = f.key:sub(3)
 				if not counted[nameKey] then
 					counted[nameKey] = true
 					for _, k in ipairs(SOURCES) do if FromSource(src, k) then counts[k] = counts[k] + 1 end end
 				end
-				if FromSource(src, F.src) and (F.kind == "all" or F.kind == f.kind) then
+				local specOk = true
+				if SPECS[F.src] and (F.spec or "all") ~= "all" then
+					local s = SpecOf(f)
+					specOk = (F.spec == "none" and s == nil) or s == F.spec
+				end
+				if FromSource(src, F.src) and specOk and (F.kind == "all" or F.kind == f.kind) then
 					local t = items[f.kind]
 					t[#t + 1] = { id = rep, ids = f.ids, members = f.members, checked = f.checked, e = m, src = src, kind = f.kind,
 						canHide = (f.kind == "d" and m.e) or (f.kind == "b" and m.f) or false }
@@ -1433,6 +1541,7 @@ local function BuildLibraryPage(content, width)
 			b.count:SetText(counts[k] > 0 and counts[k] or "")
 		end
 		for _, sg in ipairs(segs) do sg:Paint() end
+		PaintSpecBar(); AnchorScroll()
 		local total = #items.b + #items.d
 		if core.seenCount == 0 then status:SetText("Nothing seen yet. Walk near some nameplates out of combat.")
 		elseif #lines > MAX_ROWS then status:SetText(string.format("%d shown of %d. Search or pick a class to narrow it.", MAX_ROWS - 2, total))

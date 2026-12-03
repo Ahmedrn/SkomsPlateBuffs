@@ -292,6 +292,9 @@ local function BuildLayout(side)
 	local hiddenIds = {}
 	for id, on in pairs(P.hiddenSpells or {}) do if on then hiddenIds[tonumber(id) or id] = true end end
 	for name, on in pairs(P.hiddenNames or {}) do if on then IdsForName(name, hiddenIds) end end
+	-- spells the addon does not track at all (built in, or flagged in the Aura library)
+	for id in pairs(core.Curated and core.Curated.excluded or {}) do if core.db.global.excluded[id] ~= false then hiddenIds[id] = true end end
+	for id, on in pairs(core.db.global.excluded or {}) do if on then hiddenIds[id] = true end end
 	if side == "friend" then for id in pairs(hiddenIds) do listed[id] = true end end
 	local function Without(set)
 		if not next(hiddenIds) then return set end
@@ -1056,7 +1059,7 @@ core.ForEachPlate = ForEachPlate
 ------------------------------------------------------------------------------------------------
 -- Aura discovery: out of combat the client tells addons which spell each nameplate aura is, so
 -- every one seen is remembered (account wide) for the Spells page, where it can be hidden.
-core.defaultSettings.global = { seen = {} }
+core.defaultSettings.global = { seen = {}, excluded = {}, specOf = {} }
 local SEEN_MAX = 5000
 core.seenCount = 0
 local function Record(unit)
@@ -1083,7 +1086,7 @@ local function Record(unit)
 			end
 			-- (kept for information only: the rows here do not use the game's nameplate filter, so
 			-- an aura it leaves out can still reach a row)
-			if id and name and not IsSecret(id) and not IsSecret(name) then
+			if id and name and not IsSecret(id) and not IsSecret(name) and not (core.Curated and core.Curated.excluded[id] and store and core.db.global.excluded[id] ~= false) then
 				local e = store[id]
 				if not e and core.seenCount < SEEN_MAX then
 					e = { n = name }

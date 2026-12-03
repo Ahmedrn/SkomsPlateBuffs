@@ -8,6 +8,7 @@
 
 libs.xml
 data.lua
+curation.lua
 ranks.lua
 core.lua
 testmode.lua

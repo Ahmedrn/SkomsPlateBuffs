@@ -9,6 +9,7 @@
 - Removed the "Reference icon size" setting (text scaling stays automatic, on a 28 px icon).
 - Vindication is on Forever: no longer dropped from My debuffs.
 - New README and .pkgmeta for packaging.
+- Aura library: spec tabs per class (right-click, Spec), a Racials group (right-click, Belongs to, Racial; common racials found by name), and "Don't track in the addon": the spell is ignored by every row and listed under Not tracked. Choices can be built into the release (curation.lua).
 
 ## 0.12.2-forever (2026-12-03)
 

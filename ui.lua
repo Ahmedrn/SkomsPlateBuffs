@@ -717,15 +717,29 @@ local function PageSpells(L)
 	local function addName(name)
 		if name and not have[name] and not core.NOT_ON_FOREVER[name:lower()] then have[name] = true; names[#names + 1] = name end
 	end
-	for _, e in pairs((core.db and core.db.global and core.db.global.seen) or {}) do
-		if e.me and e.d and e.e and e.c and e.c[class] then addName(e.n) end
+	-- only class spells: Recently Bandaged or an item proc you caused is not one of your debuffs
+	local cur = core.Curated or {}
+	local icons = {}
+	local function IsMine(id)
+		local set = core.db.global.classOf and core.db.global.classOf[id]
+		if set then return set == class end
+		if (cur.classOf or {})[id] then return cur.classOf[id] == class end
+		return (core.ClassBySpell and core.ClassBySpell[id] == class) or ((cur.specOf or {})[id] ~= nil) or false
+	end
+	for id, e in pairs((core.db and core.db.global and core.db.global.seen) or {}) do
+		if e.me and e.d and e.e and e.c and e.c[class] and IsMine(id) then
+			addName(e.n)
+			if e.n then icons[e.n] = icons[e.n] or id end
+		end
 	end
 	-- lists imported from the Warmane version, if any
 	for name in pairs(((P().myDebuffs or {})[class]) or {}) do addName(name) end
 	table.sort(names)
 	if #names == 0 then c:Line("Nothing yet. The addon learns your debuffs when it sees them on an enemy outside combat, for example right after a fight.") end
 	for _, name in ipairs(names) do
-		c:Add(Switch(c.card, NameIcon(name) .. name, function() return not P().myDebuffHidden[name] end, function(v) P().myDebuffHidden[name] = (not v) or nil end))
+		local icon = NameIcon(name)
+		if icon == "" and icons[name] then icon = SpellIcon(icons[name]) end
+		c:Add(Switch(c.card, icon .. name, function() return not P().myDebuffHidden[name] end, function(v) P().myDebuffHidden[name] = (not v) or nil end))
 	end
 	c:End()
 

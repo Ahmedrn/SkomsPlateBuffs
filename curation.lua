@@ -188,6 +188,11 @@ ns.Curated = {
 		[1326891] = "MAGE",
 	},
 	specOf = {
+		[1311703] = "Retribution", -- Echo of Command: seal echoes, Unsealed Wrath talent (Ahmed)
+		[1311701] = "Retribution", -- Echo of Fury: seal echoes, Unsealed Wrath talent (Ahmed)
+		[1311704] = "Retribution", -- Echo of Righteousness: seal echoes, Unsealed Wrath talent (Ahmed)
+		[1328206] = "Retribution", -- Echo of Wisdom: seal echoes, Unsealed Wrath talent (Ahmed)
+		[1310927] = "ALL", -- Light's Fury: absorb from Seal of Fury (Ahmed)
 		[1311033] = "Protection", -- Iron Creed (foreverdiff.com)
 		[1328551] = "Protection", -- Shieldsworn (foreverdiff.com)
 		[1328548] = "Holy", -- Oath of Light (foreverdiff.com)

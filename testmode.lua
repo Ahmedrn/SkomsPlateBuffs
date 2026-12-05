@@ -5,7 +5,7 @@ local ADDON, core = ...
 
 -- one sample spell per aura group (1.x Forever ids)
 local SAMPLE = {
-	cc_tag = 118, cc = 853, disarm = 676, root = 339, healing_reduction = 12294, snare = 1715,
+	cc_tag = 118, cc = 853, disarm = 676, root = 339, healing_reduction = 12294, snare = 1715, debuff_other = 25771,
 	mine = 772, bigdef = 871, extdef = 1022, imp = 1719, short = 12328, immunity = 642,
 	buff_def = 871, buff_off = 1719, shield = 17, speed = 2983, buff_other = 774,
 	anydebuff = 172, anybuff = 1459, interrupt = 6552,

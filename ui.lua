@@ -431,6 +431,7 @@ local CATS = {
 	{ "snare", "Snares", nil, "enemy", "debuff" },
 	{ "disarm", "Disarms", nil, "enemy", "debuff" },
 	{ "healing_reduction", "Healing reduction", nil, "enemy", "debuff" },
+	{ "debuff_other", "Other debuffs", "Debuffs worth seeing that are none of the above, like Forbearance (no Divine Shield or Blessing of Protection for now). Right-click a debuff in the Aura library to add it here. Enemy plates only: on friends, a debuff shows only through Any other aura.", "enemy", "debuff" },
 	{ "interrupt", "Interrupt lockouts", "Shown when an enemy's cast is interrupted. Lengths are on the Interrupts page.", "enemy", "debuff" },
 	-- Forever sets none of these three tags (1,138 auras checked on 2026-12-03), so they are
 	-- hidden from the settings (6th field). The code stays, in case the server starts using them.
@@ -451,7 +452,7 @@ local CAT_NAME = {}
 for _, c in ipairs(CATS) do CAT_NAME[c[1]] = c[2] end
 -- a typical spell for each category, for its icon
 local CAT_ICON = {
-	cc = 853, root = 339, snare = 1715, disarm = 676, healing_reduction = 12294, interrupt = 6552,
+	cc = 853, root = 339, snare = 1715, disarm = 676, healing_reduction = 12294, debuff_other = 25771, interrupt = 6552,
 	immunity = 642, buff_def = 871, buff_off = 1719, shield = 17, speed = 2983, buff_other = 774, any = 172,
 	tag_bigdef = 871, tag_extdef = 1022, tag_important = 1719, short = 12328, tag_forms = 2645,
 }

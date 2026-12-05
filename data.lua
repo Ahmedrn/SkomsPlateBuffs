@@ -239,6 +239,10 @@ ns.SpellCategory = {
 		[1264930] = true, -- Dismember
 		[1264933] = true, -- Dismember
 	},
+	debuff_other = {
+		[6788] = true, -- Weakened Soul
+		[25771] = true, -- Forbearance
+	},
 	immunity = {
 		[498] = true, -- Divine Protection
 		[642] = true, -- Divine Shield

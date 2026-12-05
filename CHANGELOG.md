@@ -9,6 +9,7 @@
 - Removed the "Reference icon size" setting (text scaling stays automatic, on a 28 px icon).
 - Vindication is on Forever: no longer dropped from My debuffs.
 - New README and .pkgmeta for packaging.
+- New debuff category "Other debuffs" (enemy plates, spell list): Forbearance and Weakened Soul by default, on the right row out of the box. Any debuff seen on enemies can be moved there from the Aura library, so every enemy debuff now has a category it can go to.
 - Aura library: spec tabs per class (right-click, Spec), a Racials group (right-click, Belongs to, Racial; common racials found by name), and "Don't track in the addon": the spell is ignored by every row and listed under Not tracked. Choices can be built into the release (curation.lua).
 
 ## 0.12.2-forever (2026-12-03)

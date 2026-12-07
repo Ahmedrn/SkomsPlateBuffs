@@ -2,6 +2,7 @@
 
 ## Unreleased (release-prep)
 
+- Timer colours by seconds left only (yellow, orange, red under a set number of seconds, the same for every aura); the % of duration mode is gone.
 - Hidden: Big defensives, External defensives and Important buffs. Forever never sets these tags, so the switches did nothing.
 - Spells page, My debuffs: built from the Aura library (debuffs you put on enemies), no longer only from an imported Warmane list.
 - Texts: My debuffs tooltip mentions healing reduction; Profiles page no longer mentions the Warmane import; Enemy buffs page lists what really works.

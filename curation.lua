@@ -342,6 +342,6 @@ ns.Curated = {
 		ROGUE = { "Amplifying Poison", "Atrophic Poison", "Between the Eyes", "Blind", "Cheap Shot", "Crippling Poison", "Deadly Poison", "Deathmark", "Dismantle", "Find Weakness", "Garrote", "Gouge", "Kidney Shot", "Kingsbane", "Numbing Poison", "Rupture", "Sap", "Shiv", "Smoke Bomb", "Wound Poison" },
 		SHAMAN = { "Capacitor Totem", "Earthbind", "Earthgrab", "Flame Shock", "Frost Shock", "Hex", "Lashing Flames", "Lightning Lasso", "Thunderstorm" },
 		WARLOCK = { "Agony", "Axe Toss", "Banish", "Conflagrate", "Corruption", "Curse of Exhaustion", "Curse of Tongues", "Curse of Weakness", "Doom", "Fear", "Haunt", "Havoc", "Howl of Terror", "Immolate", "Mortal Coil", "Seduction", "Seed of Corruption", "Shadow Embrace", "Shadowfury", "Siphon Life", "Unstable Affliction", "Wither" },
-		WARRIOR = { "Champion's Spear", "Charge", "Colossus Smash", "Deep Wounds", "Demoralizing Shout", "Disarm", "Hamstring", "Intimidating Shout", "Mortal Wounds", "Piercing Howl", "Punish", "Rend", "Shockwave", "Storm Bolt", "Taunt", "Thunder Clap", "Warbringer" },
+		WARRIOR = { "Champion's Spear", "Charge", "Colossus Smash", "Deep Wounds", "Demoralizing Shout", "Disarm", "Hamstring", "Intimidating Shout", "Mortal Wounds", "Overwhelmed", "Piercing Howl", "Punish", "Rend", "Shockwave", "Storm Bolt", "Taunt", "Thunder Clap", "Warbringer" },
 	},
 }

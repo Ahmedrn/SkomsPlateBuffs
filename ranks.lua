@@ -361,6 +361,7 @@ ns.RanksByName = {
 	["oppressing roar"] = { 372048, 406971 },
 	["overpowered barrier"] = { 1220758, 1221107 },
 	["overrun"] = { 202244 },
+	["overwhelmed"] = { 445836 },
 	["pain suppression"] = { 33206 },
 	["paralysis"] = { 115078, 213369, 357768 },
 	["peaceweaver"] = { 353319 },

@@ -87,7 +87,6 @@ core.defaultSettings = { profile = {
 	foreverShortSeconds = 30,
 	showInterrupts = true, interruptLockout = 4, interruptLengths = {},
 	timerColorByTime = true, timerYellowAt = 10, timerOrangeAt = 5, timerRedAt = 3,
-	timerYellowPct = 50, timerOrangePct = 25, timerRedPct = 10,
 	anyBuffsWithShort = false,
 	-- spells blocked out of the box (nobody needs them on a plate); unblocking one stores false,
 	-- so the default does not come back
@@ -534,16 +533,9 @@ end
 -- Timer colour by time left (white > yellow > orange > red), drawn by the client from a colour
 -- curve bound to the aura's remaining duration, the way MiniAuras colours its countdown.
 local timeCurve
--- colour by share of the full duration when the client can (RemainingPercent), else by seconds
-local PERCENT_PROP = Enum.DurationTextBindingProperty and Enum.DurationTextBindingProperty.RemainingPercent
-core.timerByPercent = PERCENT_PROP ~= nil
+-- Always by seconds left, the same for every aura (Ahmed 2026-12-07: not by share of the duration).
 local function Bands()
-	local t
-	if PERCENT_PROP then
-		t = { P.timerYellowPct or 50, P.timerOrangePct or 25, P.timerRedPct or 10 }
-	else
-		t = { P.timerYellowAt or 10, P.timerOrangeAt or 5, P.timerRedAt or 3 }
-	end
+	local t = { P.timerYellowAt or 10, P.timerOrangeAt or 5, P.timerRedAt or 3 }
 	table.sort(t, function(a, b) return a > b end)
 	return t[1], t[2], t[3]
 end
@@ -565,16 +557,7 @@ local function TimeCurve()
 		c:AddPoint(r * scale + eps, C(col.orange))
 		c:AddPoint(r * scale, C(col.red))
 	end
-	if PERCENT_PROP then
-		-- The client's docs do not say whether RemainingPercent runs 0-1 or 0-100, so the curve
-		-- carries both: a 0-100 copy above 1 and a 0-1 copy below it. Whichever the client uses,
-		-- the bands land on the same share of the aura's full duration.
-		Band(100, 1, 0.05)
-		c:AddPoint(1.0001, C(col.red))
-		Band(1, 0.01, 0.0005)
-	else
-		Band(36000, 1, 0.05)
-	end
+	Band(36000, 1, 0.05)
 	c:AddPoint(0, C(col.red))
 	timeCurve = c
 	return c
@@ -587,7 +570,6 @@ function core.TimerColor(left, total)
 	if not P.timerColorByTime then return 1, 1, 1 end
 	local y, o, r = Bands()
 	local v = left
-	if PERCENT_PROP then v = (total and total > 0) and left / total * 100 or 100 end
 	local t = v < r and col.red or v < o and col.orange or v < y and col.yellow or col.white
 	return t[1], t[2], t[3]
 end
@@ -632,7 +614,7 @@ local function InitButton(button, color, size, glow, dispel)
 		local curve = P.timerColorByTime and TimeCurve()
 		button:SetDurationText(text, {
 			textFormatter = Formatter(P.decimalThreshold or 5),
-			textColor = curve and { curve = curve, property = PERCENT_PROP or Enum.DurationTextBindingProperty.RemainingDuration } or nil,
+			textColor = curve and { curve = curve, property = Enum.DurationTextBindingProperty.RemainingDuration } or nil,
 		})
 	else
 		cd:SetHideCountdownNumbers(not P.showCooldown)
@@ -1008,7 +990,7 @@ local function Ser(v, out)
 	end
 end
 local SKIN_KEYS = { "borderColorMode", "borderCustomColor", "cooldownSize", "stackSize", "showCooldown", "iconSize",
-	"decimalThreshold", "timerColorByTime", "timerYellowPct", "timerOrangePct", "timerRedPct", "timerYellowAt",
+	"decimalThreshold", "timerColorByTime", "timerYellowAt",
 	"timerOrangeAt", "timerRedAt", "timerColors", "dispelGlow", "dispelGlowScope", "dispelGlowType", "dispelGlowColor",
 	"topSpacing", "sideSpacing" }
 local builtKey

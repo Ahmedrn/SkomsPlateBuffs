@@ -604,16 +604,10 @@ local function PageAppearance(L)
 	c:Space(4)
 	local function noTime() return not P().timerColorByTime end
 	c:Add(Switch(c.card, "Colour the timer by time left", function() return P().timerColorByTime end, function(v) P().timerColorByTime = v end), true)
-	if core.timerByPercent then
-		local tip = "Share of the aura's full duration still left. A 30 s debuff at 50% turns yellow with 15 s left; a 2 min one with 60 s left."
-		c:Add(Slider(c.card, "Yellow under (% left)", 5, 95, 5, function() return P().timerYellowPct end, function(v) P().timerYellowPct = v end, tip, noTime))
-		c:Add(Slider(c.card, "Orange under (% left)", 5, 95, 5, function() return P().timerOrangePct end, function(v) P().timerOrangePct = v end, tip, noTime))
-		c:Add(Slider(c.card, "Red under (% left)", 5, 95, 5, function() return P().timerRedPct end, function(v) P().timerRedPct = v end, tip, noTime))
-	else
-		c:Add(Slider(c.card, "Yellow under (s)", 1, 60, 0.5, function() return P().timerYellowAt end, function(v) P().timerYellowAt = v end, nil, noTime))
-		c:Add(Slider(c.card, "Orange under (s)", 0.5, 30, 0.5, function() return P().timerOrangeAt end, function(v) P().timerOrangeAt = v end, nil, noTime))
-		c:Add(Slider(c.card, "Red under (s)", 0.5, 15, 0.5, function() return P().timerRedAt end, function(v) P().timerRedAt = v end, nil, noTime))
-	end
+	local tip = "Seconds left, the same for every aura."
+	c:Add(Slider(c.card, "Yellow under (s)", 1, 60, 0.5, function() return P().timerYellowAt end, function(v) P().timerYellowAt = v end, tip, noTime))
+	c:Add(Slider(c.card, "Orange under (s)", 0.5, 30, 0.5, function() return P().timerOrangeAt end, function(v) P().timerOrangeAt = v end, tip, noTime))
+	c:Add(Slider(c.card, "Red under (s)", 0.5, 15, 0.5, function() return P().timerRedAt end, function(v) P().timerRedAt = v end, tip, noTime))
 	c:NewLine()
 	for _, k in ipairs({ { "white", "White" }, { "yellow", "Yellow" }, { "orange", "Orange" }, { "red", "Red" } }) do
 		c:Add(Color(c.card, k[2], function() local t = P().timerColors[k[1]]; return t[1], t[2], t[3] end,

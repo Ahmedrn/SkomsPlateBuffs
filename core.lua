@@ -1,10 +1,10 @@
--- Skom's Plate Buffs, Forever edition.
+-- Skom's Plate Buffs, retail (Midnight) edition, ported from the Forever edition.
 --
--- Same rows, categories and settings as the Warmane version, drawn with the Forever client's own
--- AuraContainer frames (the way MiniAuras does it), because in combat Forever hides aura spell ids
+-- Same rows, categories and settings as the Warmane version, drawn with the client's own
+-- AuraContainer frames (the way MiniAuras does it), because in combat Midnight hides aura spell ids
 -- and the combat log from addons. What that means per category:
 --  * Debuffs on enemies (crowd control, roots, snares, disarms, healing reduction, my debuffs):
---    filtered by the spell lists in data.lua, built from Forever's own spell data.
+--    filtered by the spell lists in data.lua, built from retail aura data (see gen_retail.py).
 --  * Buffs on enemies: only the game's own tags (big/external defensive, important), plus untagged
 --    short buffs and "any other aura". Spell lists cannot pick out an enemy's buffs.
 --  * Buffs on friendly plates: filtered by the spell lists. Debuffs there: crowd control tag only.
@@ -82,7 +82,7 @@ core.defaultSettings = { profile = {
 	friendlyCats = { cc = true, root = true, interrupt = true, disarm = true },
 	dispelGlow = true, dispelGlowScope = "all", dispelGlowType = "pixel", dispelGlowColor = { 0.7, 0.45, 1 },
 	customSpells = {},
-	-- Forever only
+	-- AuraContainer editions only (Forever, Midnight)
 	foreverShortSeconds = 30,
 	showInterrupts = true, interruptLockout = 4, interruptLengths = {},
 	timerColorByTime = true, timerYellowAt = 10, timerOrangeAt = 5, timerRedAt = 3,
@@ -109,7 +109,7 @@ local BUFF_CATS = { "immunity", "buff_def", "buff_off", "shield", "speed", "buff
 local STAYS_ON_ROW = { cc = true, disarm = true, healing_reduction = true }
 local IS_DEBUFF = { cc = true, disarm = true, root = true, healing_reduction = true, snare = true, interrupt = true, debuff_other = true }
 
--- What can really work on Forever, per kind of plate. In combat the client hides aura spell ids,
+-- What can really work on Midnight, per kind of plate. In combat the client hides aura spell ids,
 -- so the Warmane lists only work where the client applies them itself: harmful lists on units we
 -- cannot assist, helpful lists on units we can. Everything else is the game's own tags and length.
 local WORKS = {
@@ -130,7 +130,8 @@ local function Works(c, side)
 end
 local TAG_CATS = { "tag_bigdef", "tag_extdef", "tag_important", "tag_forms" }
 -- On Forever the crowd control tag on a BUFF marks shapeshift forms and stealth (Ghost Wolf,
--- Travel Form, Cat/Bear/Moonkin Form, Shadowform, Stealth): the only way to see those on enemies.
+-- Travel Form, Cat/Bear/Moonkin Form, Shadowform, Stealth). Whether Midnight does the same is still
+-- to be checked in the Aura library (tag column of those buffs).
 local TAG_TOKEN = { tag_bigdef = "BIG_DEFENSIVE", tag_extdef = "EXTERNAL_DEFENSIVE", tag_important = "IMPORTANT", tag_forms = "CROWD_CONTROL" }
 
 -- v0.5: the old enemy-buff behaviour (immunity/defensive/offensive lists secretly meaning the
@@ -204,21 +205,15 @@ local function Union(list, into)
 	return into
 end
 
--- Debuffs a Warmane profile may list that only exist from TBC or Wrath on (not on Forever).
-core.NOT_ON_FOREVER = {
-	["blood frenzy"] = true, ["shattering throw"] = true, ["trauma"] = true, ["unrelenting assault"] = true,
-	["avenger's shield"] = true, ["heart of the crusader"] = true, ["holy vengeance"] = true,
-	["judgements of the just"] = true,
-}
--- 1.x debuffs the rank table (from MiniAuras) does not list
+-- Spell names an imported profile may list that do not exist on this client (none on retail).
+core.NOT_ON_FOREVER = {}
+-- debuffs the name table (from MiniAuras) does not list
 local EXTRA_RANKS = {
-	["deep wounds"] = { 12721 }, ["dazed"] = { 1604 }, ["forbearance"] = { 25771 },
-	["judgement of justice"] = { 20184 }, ["judgement of light"] = { 20185, 20344, 20345, 20346 },
-	["judgement of wisdom"] = { 20186, 20354, 20355 },
+	["forbearance"] = { 25771 }, ["dazed"] = { 1604, 50259 },
 }
 for name, list in pairs(EXTRA_RANKS) do ns.RanksByName[name] = ns.RanksByName[name] or list end
 
--- Every Forever rank of a spell name (the Warmane settings store names).
+-- Every id of a spell name (the Warmane settings store names).
 local function IdsForName(name, out)
 	local fam = ns.RanksByName[name:lower()]
 	if fam then for _, id in ipairs(fam) do out[id] = true end end
@@ -853,24 +848,36 @@ function core:Detach(unit)
 end
 
 ------------------------------------------------------------------------------------------------
--- Interrupt lockouts. Not an aura, and Forever hides the combat log, but the cast-stop event on a
+-- Interrupt lockouts. Not an aura, and Midnight hides the combat log, but the cast-stop event on a
 -- nameplate says whether the cast was interrupted (the interrupter is secret, only its presence
 -- can be tested). The lockout length cannot be read, so it is a setting.
 ------------------------------------------------------------------------------------------------
 local KICK_ICON = 132938 -- Kick
 
--- Interrupts and their lockout on Forever, by every rank's id. When the kick is yours (or your
--- pet's) the addon knows which spell it was from your own cast, so it shows that spell and its
--- length. Anyone else's kick shows the generic icon and the length set in Rows.
+-- Interrupts and their lockout on Midnight (lengths from sArena Reloaded's retail list), by every id
+-- of the spell. When the kick is yours (or your pet's) the addon knows which spell it was from your
+-- own cast, so it shows that spell and its length. Anyone else's kick shows the generic icon and
+-- the length set on the Interrupts page.
 local INTERRUPTS = {
 	-- name, lockout seconds, ids
-	{ "Shield Bash", 3, { 72, 1671, 1672 } },
-	{ "Pummel", 4, { 6552, 6554 } },
-	{ "Kick", 5, { 1766, 1767, 1768, 1769 } },
-	{ "Counterspell", 8, { 2139 } },
-	{ "Earth Shock", 2, { 8042, 8044, 8045, 8046, 10412, 10413, 10414 } },
-	{ "Spell Lock", 6, { 19244, 19647 } },
-	{ "Feral Charge", 4, { 1238122 } },
+	{ "Pummel", 3, { 6552 } },
+	{ "Kick", 3, { 1766 } },
+	{ "Counterspell", 5, { 2139 } },
+	{ "Mind Freeze", 3, { 47528 } },
+	{ "Wind Shear", 2, { 57994 } },
+	{ "Rebuke", 3, { 96231 } },
+	{ "Skull Bash", 3, { 106839, 93985 } },
+	{ "Solar Beam", 5, { 78675, 97547 } },
+	{ "Spear Hand Strike", 3, { 116705 } },
+	{ "Counter Shot", 3, { 147362 } },
+	{ "Muzzle", 3, { 187707 } },
+	{ "Disrupt", 3, { 183752 } },
+	{ "Quell", 4, { 351338 } },
+	{ "Avenger's Shield", 3, { 31935, 231665 } },
+	{ "Spell Lock", 5, { 19647, 119910, 132409, 212619 } },
+	{ "Optical Blast", 5, { 115781 } },
+	{ "Axe Toss", 3, { 89766 } },
+	{ "Shambling Rush", 2, { 91802 } },
 }
 local INTERRUPT_BY_ID = {}
 for _, e in ipairs(INTERRUPTS) do for _, id in ipairs(e[3]) do INTERRUPT_BY_ID[id] = e end end

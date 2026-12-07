@@ -1,4 +1,14 @@
-# Changelog (Forever edition)
+# Changelog
+
+## 0.13.0-midnight (2026-12-07)
+
+- First retail (Midnight, 12.0.7) edition, ported from the Forever edition (release-prep). Same rows, categories and settings.
+- Spell lists rebuilt for retail: crowd control, roots, disarms, snares, healing reduction, other debuffs, immunities, defensives, offensives, shields, speed boosts and HoTs (sArena Reloaded, DRList-1.0, the MiniAuras Midnight scan, hand lists checked against the Midnight spell names).
+- Big defensives, External defensives and Important buffs are back in the settings: retail sets these tags, Forever did not.
+- 13 classes and Midnight specs in the Aura library; retail racials; retail interrupts and lockouts.
+- Spell ranks become "every id of a spell name" (talent and pvp variants).
+
+## Forever edition
 
 ## Unreleased (release-prep)
 

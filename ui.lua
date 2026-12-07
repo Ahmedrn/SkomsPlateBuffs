@@ -426,20 +426,19 @@ function Layout:Height() return -self.y + PAD end
 ------------------------------------------------------------------------------------------------
 local CATS = {
 	-- key, name, tooltip, where it works ("enemy", "friend", "both"), kind
-	{ "cc", "Crowd control", "Enemy plates: the game's crowd control tag plus the Forever spell list. Friendly plates: the game's tag.", "both", "debuff" },
+	{ "cc", "Crowd control", "Enemy plates: the game's crowd control tag plus the spell list (for crowd control the game does not tag). Friendly plates: the game's tag.", "both", "debuff" },
 	{ "root", "Roots", nil, "enemy", "debuff" },
 	{ "snare", "Snares", nil, "enemy", "debuff" },
 	{ "disarm", "Disarms", nil, "enemy", "debuff" },
 	{ "healing_reduction", "Healing reduction", nil, "enemy", "debuff" },
 	{ "debuff_other", "Other debuffs", "Debuffs worth seeing that are none of the above, like Forbearance (no Divine Shield or Blessing of Protection for now). Right-click a debuff in the Aura library to add it here. Enemy plates only: on friends, a debuff shows only through Any other aura.", "enemy", "debuff" },
 	{ "interrupt", "Interrupt lockouts", "Shown when an enemy's cast is interrupted. Lengths are on the Interrupts page.", "enemy", "debuff" },
-	-- Forever sets none of these three tags (1,138 auras checked on 2026-12-03), so they are
-	-- hidden from the settings (6th field). The code stays, in case the server starts using them.
-	{ "tag_bigdef", "Big defensives", "Buffs the game itself tags as a big defensive.", "both", "tag", true },
-	{ "tag_extdef", "External defensives", "Buffs the game itself tags as an external defensive.", "both", "tag", true },
-	{ "tag_important", "Important buffs", "Buffs the game itself tags as important.", "both", "tag", true },
-	{ "tag_forms", "Forms and stealth", "Ghost Wolf, Travel Form, Cat, Bear and Moonkin Form, Shadowform, Stealth: the game tags them, so they also work on enemies. Shown even with \"Hide buffs without a duration\" on.", "both", "tag" },
-	{ "short", "Short buffs", "Any other buff that lasts at most the length set on the Enemy buffs page. Catches cooldowns the game does not tag (Recklessness, Death Wish...).", "both", "tag" },
+	-- Retail sets these three tags (Forever never did, so they were hidden there: 6th field true).
+	{ "tag_bigdef", "Big defensives", "Buffs the game itself tags as a big defensive (Divine Shield, Ice Block, Shield Wall...).", "both", "tag" },
+	{ "tag_extdef", "External defensives", "Buffs the game itself tags as an external defensive (Pain Suppression, Ironbark, Blessing of Sacrifice...).", "both", "tag" },
+	{ "tag_important", "Important buffs", "Buffs the game itself tags as important: mostly offensive cooldowns.", "both", "tag" },
+	{ "tag_forms", "Forms and stealth", "Buffs that carry the game's crowd control tag. On Forever these are forms and stealth (Ghost Wolf, Travel Form, Cat Form, Stealth...); on Midnight still to be confirmed in the Aura library. Shown even with \"Hide buffs without a duration\" on.", "both", "tag" },
+	{ "short", "Short buffs", "Any other buff that lasts at most the length set on the Enemy buffs page. Catches cooldowns the game does not tag.", "both", "tag" },
 	{ "immunity", "Immunities", nil, "friend", "list" },
 	{ "buff_def", "Defensive buffs", nil, "friend", "list" },
 	{ "buff_off", "Offensive buffs", nil, "friend", "list" },
@@ -452,9 +451,9 @@ local CAT_NAME = {}
 for _, c in ipairs(CATS) do CAT_NAME[c[1]] = c[2] end
 -- a typical spell for each category, for its icon
 local CAT_ICON = {
-	cc = 853, root = 339, snare = 1715, disarm = 676, healing_reduction = 12294, debuff_other = 25771, interrupt = 6552,
+	cc = 853, root = 339, snare = 1715, disarm = 236077, healing_reduction = 12294, debuff_other = 25771, interrupt = 6552,
 	immunity = 642, buff_def = 871, buff_off = 1719, shield = 17, speed = 2983, buff_other = 774, any = 172,
-	tag_bigdef = 871, tag_extdef = 1022, tag_important = 1719, short = 12328, tag_forms = 2645,
+	tag_bigdef = 871, tag_extdef = 33206, tag_important = 1719, short = 107574, tag_forms = 2645,
 }
 -- inline spell icon for labels, trimmed like an action button
 local function SpellIcon(id, size)
@@ -471,9 +470,9 @@ end
 local SHOW = { { "all", "Buffs and debuffs" }, { "debuffs", "Debuffs only" }, { "buffs", "Buffs only" } }
 local GLOW_TYPES = { { "none", "None" }, { "pixel", "Thin frame" }, { "proc", "Soft halo" } }
 local KIND_CARD = {
-	{ "debuff", "Debuffs", "Crowd control works on every plate. The others only work on enemy plates: Forever applies debuff spell lists only to units you cannot help." },
+	{ "debuff", "Debuffs", "Crowd control works on every plate. The others only work on enemy plates: the game applies debuff spell lists only to units you cannot help." },
 	{ "tag", "Buffs the game tags", "Work on every plate. The game decides which spells carry each tag; addons cannot change it." },
-	{ "list", "Buffs by spell list", "Friendly plates only. In combat Forever hides which buff an enemy has." },
+	{ "list", "Buffs by spell list", "Friendly plates only. In combat the game hides which buff an enemy has: use the tags above for enemies." },
 	{ "any", "Everything else" },
 }
 local WHERE_NOTE = { enemy = " |cff888888(enemy plates)|r", friend = "" }
@@ -576,7 +575,7 @@ local function RowEditor(L, key)
 end
 
 local function FriendlyEditor(L)
-	local c = L:Card("Friendly nameplates", "Off: friendly plates get the same rows as enemies. On: one top row with the categories below. On Forever, friendly plates show buffs by spell list and debuffs as crowd control only.")
+	local c = L:Card("Friendly nameplates", "Off: friendly plates get the same rows as enemies. On: one top row with the categories below. Friendly plates show buffs by spell list and debuffs as crowd control only.")
 	local function off() return not P().friendlyTopRowOnly end
 	c:Add(Switch(c.card, "Only a top row on friendly plates", function() return P().friendlyTopRowOnly end, function(v) P().friendlyTopRowOnly = v end), true)
 	c:Add(Slider(c.card, "Icons", 1, 12, 1, function() return P().friendlyMax end, function(v) P().friendlyMax = v end, nil, off))
@@ -621,7 +620,7 @@ local function PageAppearance(L)
 	end
 	c:End()
 
-	c = L:Card("Category colours and glow", "Used by rows with Glow on, and by borders set to Category. Forever can only draw still glows: a thin frame or a soft halo.")
+	c = L:Card("Category colours and glow", "Used by rows with Glow on, and by borders set to Category. Only still glows can be drawn on the game's aura frames: a thin frame or a soft halo.")
 	local list = {}
 	for _, cat in ipairs(CATS) do if cat[1] ~= "any" and not cat[6] then list[#list + 1] = { cat[1], cat[2] } end end
 	list[#list + 1] = { "mydebuffs", "My debuffs" }
@@ -643,11 +642,11 @@ local function PageAppearance(L)
 end
 
 local function PageEnemyBuffs(L)
-	L:Title("Enemy buffs", "In combat Forever hides which buff an enemy has. Addons can only use the game's own tags and how long a buff lasts, so that is all this page offers.")
+	L:Title("Enemy buffs", "In combat the game hides which buff an enemy has. Addons can only use the game's own tags and how long a buff lasts, so that is all this page offers.")
 	local c = L:Card("What works on enemy plates")
-	c:Line("|cffffffffForms and stealth|r: the game tags them, so they show on enemies.\n|cffffffffShort buffs|r: any other buff up to the length below.\n|cffffffffAny other aura|r: the rest.\nSpell lists (Immunities, Shields, Speed boosts...) only work on friendly plates.", COL.dim)
+	c:Line("|cffffffffBig defensives, External defensives, Important buffs|r: the game tags them, so they show on enemies.\n|cffffffffForms and stealth|r: buffs with the crowd control tag.\n|cffffffffShort buffs|r: any other buff up to the length below.\n|cffffffffAny other aura|r: the rest.\nSpell lists (Immunities, Shields, Speed boosts...) only work on friendly plates.", COL.dim)
 	c:End()
-	c = L:Card("Short buffs", "Catches cooldowns the game does not tag, like Recklessness or Death Wish. Turn the category on in a row (Rows page).")
+	c = L:Card("Short buffs", "Catches cooldowns the game does not tag. Turn the category on in a row (Rows page).")
 	c:Add(Slider(c.card, "Short means up to (seconds)", 5, 120, 1, function() return P().foreverShortSeconds end, function(v) P().foreverShortSeconds = v end, "Total length of the buff, not time left."), true)
 	c:End()
 	c = L:Card("Any other aura")
@@ -660,7 +659,7 @@ local function PageInterrupts(L)
 	local c = L:Card("Lockout")
 	c:Add(Switch(c.card, "Show interrupt lockouts", function() return P().showInterrupts ~= false end, function(v) P().showInterrupts = v end))
 	c:Add(Slider(c.card, "Other players' kicks (s)", 1, 10, 0.5, function() return P().interruptLockout end, function(v) P().interruptLockout = v end,
-		"Forever does not say which interrupt someone else used, so their kicks get this length and a generic icon."))
+		"The game does not say which interrupt someone else used, so their kicks get this length and a generic icon."))
 	c:End()
 	c = L:Card("Your own kicks", "Recognised from your cast (or your pet's) just before the interrupt: shown with that spell's icon and length.")
 	for _, e in ipairs(core.INTERRUPTS) do
@@ -680,7 +679,7 @@ local function RanksOf(id)
 end
 
 local function PageSpells(L)
-	L:Title("Spells", "Every spell the categories know, with all Forever ranks. On Forever, spell lists work for debuffs on enemies and buffs on friendly plates.")
+	L:Title("Spells", "Every spell the categories know, with every id of each spell. Spell lists work for debuffs on enemies and buffs on friendly plates.")
 	local search, addId, addCat = "", "", "cc"
 	local c = L:Card("Search")
 	local results
@@ -746,7 +745,7 @@ local function PageSpells(L)
 	end
 	c:End()
 
-	c = L:Card("Add your own spell", "Adds a spell to a category, with every rank of it. Useful for Forever spells the built-in lists do not know.")
+	c = L:Card("Add your own spell", "Adds a spell to a category, with every id of that spell name. Useful for spells the built-in lists do not know.")
 	local nameLine
 	c:Add(Input(c.card, "Spell ID", function() return addId end, function(v) addId = v or ""; nameLine:Update() end))
 	local cats = {}
@@ -842,20 +841,27 @@ local function PageSpells(L)
 end
 
 -- Aura library: everything seen on nameplates out of combat, grouped by caster, class and kind
-local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "SHAMAN", "MAGE", "WARLOCK", "DRUID" }
--- talent trees (1.x), for the spec tabs of the Aura library
+local CLASS_ORDER = { "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT", "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER" }
+-- Midnight specializations, for the spec tabs of the Aura library
 local SPECS = {
 	WARRIOR = { "Arms", "Fury", "Protection" }, PALADIN = { "Holy", "Protection", "Retribution" },
-	HUNTER = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Combat", "Subtlety" },
-	PRIEST = { "Discipline", "Holy", "Shadow" }, SHAMAN = { "Elemental", "Enhancement", "Restoration" },
-	MAGE = { "Arcane", "Fire", "Frost" }, WARLOCK = { "Affliction", "Demonology", "Destruction" },
-	DRUID = { "Balance", "Feral", "Restoration" },
+	HUNTER = { "Beast Mastery", "Marksmanship", "Survival" }, ROGUE = { "Assassination", "Outlaw", "Subtlety" },
+	PRIEST = { "Discipline", "Holy", "Shadow" }, DEATHKNIGHT = { "Blood", "Frost", "Unholy" },
+	SHAMAN = { "Elemental", "Enhancement", "Restoration" }, MAGE = { "Arcane", "Fire", "Frost" },
+	WARLOCK = { "Affliction", "Demonology", "Destruction" }, MONK = { "Brewmaster", "Mistweaver", "Windwalker" },
+	DRUID = { "Balance", "Feral", "Guardian", "Restoration" }, DEMONHUNTER = { "Havoc", "Vengeance", "Devourer" },
+	EVOKER = { "Devastation", "Preservation", "Augmentation" },
 }
 local SpecOf -- Aura library
--- racial abilities and their auras (1.x); others can be set with right-click, Belongs to
+-- racial abilities and their auras (retail); others can be set with right-click, Belongs to
 local RACIAL_NAMES = {
 	["war stomp"] = true, ["berserking"] = true, ["blood fury"] = true, ["stoneform"] = true, ["shadowmeld"] = true,
-	["will of the forsaken"] = true, ["escape artist"] = true, ["perception"] = true, ["cannibalize"] = true,
+	["will of the forsaken"] = true, ["escape artist"] = true, ["cannibalize"] = true, ["arcane torrent"] = true,
+	["gift of the naaru"] = true, ["every man for himself"] = true, ["darkflight"] = true, ["rocket barrage"] = true,
+	["rocket jump"] = true, ["quaking palm"] = true, ["bull rush"] = true, ["arcane pulse"] = true, ["light's judgment"] = true,
+	["fireblood"] = true, ["ancestral call"] = true, ["haymaker"] = true, ["bag of tricks"] = true, ["regeneratin'"] = true,
+	["hyper organic light originator"] = true, ["spatial rift"] = true, ["wing buffet"] = true, ["tail swipe"] = true,
+	["azerite surge"] = true, ["sharpen blade"] = true, ["forge of light"] = true,
 }
 local SRC_ORDER = { OTHER = 15, NPC = 20, UNKNOWN = 30 }
 for i, c in ipairs(CLASS_ORDER) do SRC_ORDER[c] = i end
@@ -918,9 +924,9 @@ end
 local function PageAbout(L)
 	L:Title("About")
 	local c = L:Card("Skom's Plate Buffs " .. (core.version or ""))
-	c:Line("Forever edition, built on the client's own aura frames (the way MiniAuras works), because in combat Forever hides aura spell ids and the combat log from addons.\n\n" ..
-		"|cffffffffWorks|r: enemy debuffs by the Forever spell lists, my debuffs, crowd control, buffs the game tags (big and external defensives, important), short buffs, friendly buffs by spell list, interrupt lockouts, still glows, dispellable buff glow, timer colours, test mode, profiles.\n\n" ..
-		"|cffffffffNot possible on Forever|r: enemy buffs by spell list (immunities, shields, speed boosts...); debuff lists on friendly plates; per-spell size, glow and priority; animated glows; which interrupt another player used.\n\n" ..
+	c:Line("Retail (Midnight) edition, built on the client's own aura frames (the way MiniAuras works), because in combat the game hides aura spell ids and the combat log from addons.\n\n" ..
+		"|cffffffffWorks|r: enemy debuffs by spell list, my debuffs, crowd control, buffs the game tags (big and external defensives, important), short buffs, friendly buffs by spell list, interrupt lockouts, still glows, dispellable buff glow, timer colours, test mode, profiles.\n\n" ..
+		"|cffffffffNot possible|r: enemy buffs by spell list (immunities, shields, speed boosts...); debuff lists on friendly plates; per-spell size, glow and priority; animated glows; which interrupt another player used.\n\n" ..
 		"Commands: |cff33ff99/skpb|r opens this window, |cff33ff99/skpb test|r toggles the preview.", COL.text)
 	c:End()
 end
@@ -1075,8 +1081,9 @@ local function BuildLibraryPage(content, width)
 	SOURCES[#SOURCES + 1] = "EXCLUDED"
 	for i, k in ipairs(SOURCES) do
 		local b = CreateFrame("Button", nil, side)
-		b:SetHeight(28)
-		b:SetPoint("TOPLEFT", 1, -6 - (i - 1) * 29); b:SetPoint("RIGHT", -1, 0)
+		-- 13 classes plus 6 groups: rows of 24 px so the list fits the window
+		b:SetHeight(24)
+		b:SetPoint("TOPLEFT", 1, -6 - (i - 1) * 25); b:SetPoint("RIGHT", -1, 0)
 		b.bg = Fill(b, { 1, 1, 1, 0.06 })
 		b.mark = b:CreateTexture(nil, "ARTWORK")
 		b.mark:SetColorTexture(COL.accent[1], COL.accent[2], COL.accent[3], 1)
@@ -1101,7 +1108,7 @@ local function BuildLibraryPage(content, width)
 	specBar:SetPoint("TOPLEFT", side, "TOPRIGHT", 12, 0)
 	specBar:SetHeight(26)
 	local specBtns = {}
-	for i = 1, 6 do
+	for i = 1, 7 do
 		local b = CreateFrame("Button", nil, specBar)
 		b:SetHeight(26)
 		b.bg = Fill(b, { 0.15, 0.155, 0.175, 1 })
@@ -1890,18 +1897,6 @@ function core:SetupOptions()
 	end
 end
 
--- 1.x aura ids that differ from the trainer spell (procs, talents, pets, racials, items): /skpb dump
--- checks which of them exist on Forever and what their tooltip says.
-DUMP_EXTRA = {
-	7922, 20253, 20614, 20615, 12809, 5530, 12798, 23694, 12323, 676, 18498, 12721, 412609, 12328, 12292, 12975, 12976, 2565, 29131, 2687, 20230,
-	1833, 408, 8643, 6770, 2070, 11297, 2094, 1776, 1777, 8629, 11285, 11286, 18425, 14251, 3409, 11201, 13218, 13222, 13223, 13224, 5760, 8692, 11398, 2818, 2819, 11353, 11354, 25349, 11327, 14177, 13750, 13877, 14278, 14183, 14143, 14149, 26888,
-	12355, 12494, 12484, 12485, 12486, 6136, 7321, 18469, 11958, 12042, 12043, 11129, 28682, 11426, 12536, 22959, 12579, 400589, 2139,
-	19503, 19386, 24132, 24133, 3355, 14308, 14309, 13810, 19185, 19229, 19410, 24394, 19577, 25999, 4167, 4168, 4169, 3604, 19263, 19574, 15571, 19801, 24131, 24134, 24135,
-	16922, 19675, 1238122, 19970, 19971, 19972, 19973, 19974, 19975, 9007, 9824, 9826, 17116, 5229, 16689, 16870,
-	3600, 8034, 8037, 10458, 16352, 16353, 16188, 16166, 8178, 16177, 16236, 16237, 16246, 16257, 16277, 16278, 16279, 16280, 17364, 408505, 408510, 1238640, 29203,
-	20066, 20170, 25771, 20184, 21183, 20188, 20300, 20301, 20302, 20303, 20185, 20344, 20345, 20346, 20186, 20354, 20355, 20216, 20925, 20128, 20131, 20132, 20133,
-	15487, 15269, 10060, 6788, 14751, 2651, 15258, 15473, 27827, 15357, 14893, 15359, 6346,
-	24259, 19244, 19647, 22703, 18093, 18223, 17941, 18288, 7812, 19438, 19440, 19441, 19442, 19443, 20707, 18708, 4511, 18118, 17794, 17797, 17798, 17799, 17800, 6358, 7870,
-	20549, 7744, 20594, 20554, 26296, 26297, 20572, 20600, 20580,
-	6615, 24364, 3169, 2379, 13141, 8892, 5024, 19769, 4068, 835, 13327, 9774, 5134, 14530, 13099, 23605, 1604, 6713, 13181, 11350, 23097,
-}
+-- Forever (1.x) aura ids that differ from the trainer spell. Not used on retail: the dump reads the
+-- built-in lists and the Aura library. Kept empty so /skpb dump stays the same command.
+DUMP_EXTRA = {}

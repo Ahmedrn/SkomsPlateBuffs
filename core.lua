@@ -106,7 +106,7 @@ core.defaultSettings = { profile = {
 local DEBUFF_CATS = { "cc", "disarm", "root", "healing_reduction", "snare", "debuff_other" }
 local BUFF_CATS = { "immunity", "buff_def", "buff_off", "shield", "speed", "buff_other" }
 -- my own debuffs of these kinds stay on the row that shows them, even with "My debuffs" on
-local STAYS_ON_ROW = { cc = true, disarm = true, healing_reduction = true }
+local STAYS_ON_ROW = { cc = true, disarm = true }
 local IS_DEBUFF = { cc = true, disarm = true, root = true, healing_reduction = true, snare = true, interrupt = true, debuff_other = true }
 
 -- What can really work on Midnight, per kind of plate. In combat the client hides aura spell ids,

@@ -535,7 +535,7 @@ local function RowEditor(L, key)
 	c:Add(Switch(c.card, "Enabled", function() return R().enabled end, function(v) R().enabled = v end))
 	if key == "rowTop1" then
 		c:Add(Switch(c.card, "My debuffs", function() return R().myDebuffs end, function(v) R().myDebuffs = v end,
-			"Your own debuffs on enemies. Crowd control, disarms and healing reduction stay on their row. Hide some on the Spells page."))
+			"Your own debuffs on enemies, healing reduction (Mortal Wounds) included. Crowd control and disarms stay on their row. Hide some on the Spells page."))
 	else
 		c:Add(Switch(c.card, "Only my auras", function() return R().onlyMine end, function(v) R().onlyMine = v end, "Only auras you cast. These rows take their auras first."))
 	end

@@ -7,6 +7,7 @@
 - Big defensives, External defensives and Important buffs are back in the settings: retail sets these tags, Forever did not.
 - 13 classes and Midnight specs in the Aura library; retail racials; retail interrupts and lockouts.
 - Your own healing reduction (Mortal Wounds...) goes to the My debuffs row again; only crowd control and disarms stay on their side row.
+- New debuff category Tethers (enemy plates, spell list): Champion's Spear, all its ids. On the right row by default, with its own colour and priority.
 - Spell ranks become "every id of a spell name" (talent and pvp variants).
 
 ## Forever edition

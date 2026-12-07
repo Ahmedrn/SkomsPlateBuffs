@@ -5,7 +5,7 @@ local ADDON, core = ...
 
 -- one sample spell per aura group (retail ids)
 local SAMPLE = {
-	cc_tag = 118, cc = 853, disarm = 236077, root = 339, healing_reduction = 12294, snare = 1715, debuff_other = 25771,
+	cc_tag = 118, cc = 853, tether = 376080, disarm = 236077, root = 339, healing_reduction = 12294, snare = 1715, debuff_other = 25771,
 	mine = 772, bigdef = 871, extdef = 33206, imp = 1719, short = 107574, immunity = 642,
 	buff_def = 871, buff_off = 1719, shield = 17, speed = 2983, buff_other = 774,
 	anydebuff = 172, anybuff = 1459, interrupt = 6552,

@@ -42,7 +42,7 @@ core.defaultSettings = { profile = {
 	cooldownSize = 11, stackSize = 8, showCooldown = true, iconSize = 28, decimalThreshold = 5,
 	sidePrioCC = 9, sidePrioInterrupt = 7, sidePrioRoot = 5, sidePrioImmunity = 9, sidePrioDefensive = 7,
 	sidePrioOffensive = 6, sidePrioOther = 2, sidePrioImmunitySpell = 9, sidePrioSnare = 4, sidePrioDisarm = 6,
-	sidePrioSpeed = 3, sidePrioShield = 5, sidePrioHealing = 5, sidePrioDebuffOther = 3,
+	sidePrioSpeed = 3, sidePrioShield = 5, sidePrioHealing = 5, sidePrioDebuffOther = 3, sidePrioTether = 6,
 	catGlow = {
 		cc = { type = "proc", color = { 1, 0.3, 0.3 } },
 		root = { type = "border", color = { 1, 0.65, 0.2 } },
@@ -52,6 +52,7 @@ core.defaultSettings = { profile = {
 		shield = { type = "border", color = { 0.6, 0.8, 1 } },
 		healing_reduction = { type = "border", color = { 0.8, 0.3, 0.8 } },
 		debuff_other = { type = "border", color = { 0.85, 0.85, 0.6 } },
+		tether = { type = "proc", color = { 1, 0.45, 0.15 } },
 		interrupt = { type = "proc", color = { 1, 0.5, 0 } },
 		immunity = { type = "button", color = { 0.4, 0.8, 1 } },
 		immunity_spell = { type = "button", color = { 0.4, 0.8, 1 } },
@@ -69,7 +70,7 @@ core.defaultSettings = { profile = {
 	rowLeft = Row { enabled = true, max = 3, size = 32, glow = true, onlyMine = false, show = "buffs",
 		cats = { immunity = true, buff_def = true, buff_off = true, tag_bigdef = true, tag_extdef = true, tag_important = true, short = true } },
 	rowRight = Row { enabled = true, max = 3, size = 32, glow = true, onlyMine = false, show = "debuffs",
-		cats = { cc = true, root = true, interrupt = true, snare = true, healing_reduction = true, disarm = true, debuff_other = true } },
+		cats = { cc = true, root = true, tether = true, interrupt = true, snare = true, healing_reduction = true, disarm = true, debuff_other = true } },
 	rowTop1 = Row { enabled = true, max = 6, size = 24, glow = false, onlyMine = true, show = "debuffs", myDebuffs = true, cats = {} },
 	rowTop2 = Row { enabled = true, max = 4, size = 28, glow = true, onlyMine = false, show = "buffs",
 		cats = { buff_other = true, speed = true, shield = true } },
@@ -103,17 +104,18 @@ core.defaultSettings = { profile = {
 -- Spell id sets
 ------------------------------------------------------------------------------------------------
 -- debuff_other: debuffs worth seeing that are none of the above (Forbearance: no bubble or BoP for now)
-local DEBUFF_CATS = { "cc", "disarm", "root", "healing_reduction", "snare", "debuff_other" }
+-- tether: Champion's Spear and the like (cannot leave an area; Ahmed 2026-12-07)
+local DEBUFF_CATS = { "cc", "tether", "disarm", "root", "healing_reduction", "snare", "debuff_other" }
 local BUFF_CATS = { "immunity", "buff_def", "buff_off", "shield", "speed", "buff_other" }
 -- my own debuffs of these kinds stay on the row that shows them, even with "My debuffs" on
-local STAYS_ON_ROW = { cc = true, disarm = true }
-local IS_DEBUFF = { cc = true, disarm = true, root = true, healing_reduction = true, snare = true, interrupt = true, debuff_other = true }
+local STAYS_ON_ROW = { cc = true, tether = true, disarm = true }
+local IS_DEBUFF = { cc = true, tether = true, disarm = true, root = true, healing_reduction = true, snare = true, interrupt = true, debuff_other = true }
 
 -- What can really work on Midnight, per kind of plate. In combat the client hides aura spell ids,
 -- so the Warmane lists only work where the client applies them itself: harmful lists on units we
 -- cannot assist, helpful lists on units we can. Everything else is the game's own tags and length.
 local WORKS = {
-	cc = "both", root = "enemy", snare = "enemy", disarm = "enemy", healing_reduction = "enemy", interrupt = "enemy", debuff_other = "enemy",
+	cc = "both", tether = "enemy", root = "enemy", snare = "enemy", disarm = "enemy", healing_reduction = "enemy", interrupt = "enemy", debuff_other = "enemy",
 	tag_bigdef = "both", tag_extdef = "both", tag_important = "both", short = "both", tag_forms = "both",
 	immunity = "friend", buff_def = "friend", buff_off = "friend", shield = "friend", speed = "friend", buff_other = "friend",
 }
@@ -221,7 +223,7 @@ local function IdsForName(name, out)
 end
 
 local PRIO_KEY = {
-	cc = "sidePrioCC", root = "sidePrioRoot", snare = "sidePrioSnare", disarm = "sidePrioDisarm",
+	cc = "sidePrioCC", tether = "sidePrioTether", root = "sidePrioRoot", snare = "sidePrioSnare", disarm = "sidePrioDisarm",
 	healing_reduction = "sidePrioHealing", debuff_other = "sidePrioDebuffOther", immunity = "sidePrioImmunity", buff_def = "sidePrioDefensive",
 	buff_off = "sidePrioOffensive", shield = "sidePrioShield", speed = "sidePrioSpeed", buff_other = "sidePrioOther",
 	tag_bigdef = "sidePrioImmunity", tag_extdef = "sidePrioDefensive", tag_important = "sidePrioOffensive", short = "sidePrioOffensive", tag_forms = "sidePrioSpeed",

@@ -427,6 +427,7 @@ function Layout:Height() return -self.y + PAD end
 local CATS = {
 	-- key, name, tooltip, where it works ("enemy", "friend", "both"), kind
 	{ "cc", "Crowd control", "Enemy plates: the game's crowd control tag plus the spell list (for crowd control the game does not tag). Friendly plates: the game's tag.", "both", "debuff" },
+	{ "tether", "Tethers", "Debuffs that keep the target inside an area, like Champion's Spear.", "enemy", "debuff" },
 	{ "root", "Roots", nil, "enemy", "debuff" },
 	{ "snare", "Snares", nil, "enemy", "debuff" },
 	{ "disarm", "Disarms", nil, "enemy", "debuff" },
@@ -451,7 +452,7 @@ local CAT_NAME = {}
 for _, c in ipairs(CATS) do CAT_NAME[c[1]] = c[2] end
 -- a typical spell for each category, for its icon
 local CAT_ICON = {
-	cc = 853, root = 339, snare = 1715, disarm = 236077, healing_reduction = 12294, debuff_other = 25771, interrupt = 6552,
+	cc = 853, tether = 376080, root = 339, snare = 1715, disarm = 236077, healing_reduction = 12294, debuff_other = 25771, interrupt = 6552,
 	immunity = 642, buff_def = 871, buff_off = 1719, shield = 17, speed = 2983, buff_other = 774, any = 172,
 	tag_bigdef = 871, tag_extdef = 33206, tag_important = 1719, short = 107574, tag_forms = 2645,
 }

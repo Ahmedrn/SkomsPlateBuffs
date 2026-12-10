@@ -469,15 +469,31 @@ local function ColorGlow(glow, color)
 end
 core.ColorGlow = ColorGlow
 
+-- How much bigger than the icon the Masque skin's frame is (Simplicity: 42 on a 36 icon), so glows
+-- wrap the whole frame. 1 without Masque or with SKPB's group off.
+local function MasqueScale()
+	local group = core.MasqueGroup and core.MasqueGroup()
+	if not group or group.db.Disabled then return 1 end
+	local MSQ = LibStub("Masque", true)
+	local skin = MSQ and MSQ:GetSkin(group.db.SkinID)
+	if not skin then return 1 end
+	local icon, frame = skin.Icon, skin.Normal
+	local iw = icon and icon.Width or 36
+	local fw = frame and not frame.Hide and frame.Width or iw
+	return math.min(1.5, math.max(1, fw / iw))
+end
+
 -- Returns the glow's frame: show or hide it, recolour it with ColorGlow. Still looks keep their texture in .tex.
 local function AddGlow(button, color, size, glowType)
 	local look = GLOW_LOOK[glowType or color.glowType]
 	if not look then return end
 	local glow = CreateFrame("Frame", nil, button)
 	glow:SetFrameLevel(button:GetFrameLevel() + 5)
+	local s = size * MasqueScale()
 	if ANIMATED[look] then
-		glow:SetAllPoints(button)
-		glow.style, glow.size = ANIMATED[look], size
+		glow:SetPoint("CENTER", button)
+		glow:SetSize(s, s)
+		glow.style, glow.size = ANIMATED[look], s
 	else
 		local tex = glow:CreateTexture(nil, "OVERLAY")
 		tex:SetAllPoints()
@@ -487,7 +503,7 @@ local function AddGlow(button, color, size, glowType)
 			tex:SetAtlas("UI-HUD-ActionBar-Proc-Loop-Flipbook")
 			tex:SetDesaturated(true)
 			tex:SetBlendMode("ADD")
-			pad = size * 0.2
+			pad = (s - size) / 2 + s * 0.2
 			local anim = tex:CreateAnimationGroup()
 			anim:SetLooping("REPEAT")
 			local flip = anim:CreateAnimation("FlipBook")
@@ -502,7 +518,7 @@ local function AddGlow(button, color, size, glowType)
 			tex:SetAtlas("wowlabs-spell-icon-frame-highlight")
 			tex:SetDesaturated(true)
 			tex:SetBlendMode("BLEND")
-			pad = size * 0.15
+			pad = (s - size) / 2 + s * 0.15
 		end
 		glow:SetPoint("TOPLEFT", button, "TOPLEFT", -pad, pad)
 		glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", pad, -pad)

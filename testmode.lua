@@ -93,6 +93,7 @@ local function Draw()
 			if fs then fs:SetTextColor(core.TimerColor(left, 30)) end
 			-- one glow per sample icon, made again only when its look or size changes
 			local look = core.GlowType(glow)
+			core.RoundIcon(b, b.icon, b.cd, look ~= nil)
 			if look and (b.glowLook ~= look or b.glowSize ~= size) then
 				if b.glowFrame then b.glowFrame:Hide() end
 				b.glowFrame, b.glowLook, b.glowSize = core.AddGlow(b, g.color, size, look), look, size

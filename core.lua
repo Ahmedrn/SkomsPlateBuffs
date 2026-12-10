@@ -541,6 +541,25 @@ local function SkinMasque(b, regions, size)
 end
 core.SkinMasque = SkinMasque
 
+-- Rows with a glow get rounded icons (and cooldown swipe) to match the glow's shape. Masque skins
+-- set their own shape, so not while SKPB's Masque group is on.
+local ROUND_MASK = "Interface\\AddOns\\" .. ADDON .. "\\media\\RoundMask.tga"
+local function RoundIcon(b, icon, cd, on)
+	local group = MasqueGroup()
+	if group and not group.db.Disabled then on = false end
+	if on and not b.roundMask then
+		b.roundMask = b:CreateMaskTexture()
+		b.roundMask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+		b.roundMask:SetAllPoints(icon)
+	end
+	if b.roundMask and b.rounded ~= on then
+		if on then icon:AddMaskTexture(b.roundMask) else icon:RemoveMaskTexture(b.roundMask) end
+		cd:SetSwipeTexture(on and ROUND_MASK or "Interface\\Buttons\\WHITE8X8")
+		b.rounded = on
+	end
+end
+core.RoundIcon = RoundIcon
+
 -- Glow on enemy buffs the player can dispel or steal: the client shows it only on those.
 local function HasStealFilter()
 	return Enum and Enum.CustomAuraButtonDispelTypeStealableFilter and Enum.CustomAuraButtonDispelTypeStealableFilter.Stealable
@@ -653,6 +672,7 @@ local function InitButton(button, color, size, glow, dispel)
 	cd:SetDrawBling(false)
 	cd:SetReverse(true)
 	button:SetDurationCooldown(cd)
+	RoundIcon(button, icon, cd, GlowType(glow) ~= nil)
 
 	-- Text scales with the icon like on Warmane: setting x (row size / icon size setting).
 	local scale = size / math.max(1, P.iconSize or 28)
@@ -988,6 +1008,7 @@ function core:OnInterrupted(unit, spellId)
 		b.glow, b.glowLook = AddGlow(b, color, size, glowType), glowType
 	end
 	if b.glow then b.glow:SetShown(glowType ~= nil); ColorGlow(b.glow, color) end
+	RoundIcon(b, b.icon, b.cd, glowType ~= nil)
 	local fs = b.cd.GetCountdownFontString and b.cd:GetCountdownFontString()
 	if fs then fs:SetFont(STANDARD_TEXT_FONT, math.max(6, (P.cooldownSize or 11) * size / math.max(1, P.iconSize or 28)), "OUTLINE") end
 	b.cd:SetCooldown(GetTime(), dur)

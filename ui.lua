@@ -543,7 +543,7 @@ local function RowEditor(L, key)
 	c:Add(Slider(c.card, "Icons (per kind of aura)", 1, isTop and 12 or 6, 1, function() return R().max end, function(v) R().max = v end))
 	c:Add(Slider(c.card, "Icon size", 12, 64, 1, function() return R().size end, function(v) R().size = v end))
 	c:Add(Dropdown(c.card, "Show", SHOW, function() return R().show end, function(v) R().show = v end, nil, myDebuffs))
-	c:Add(Switch(c.card, "Glow", function() return R().glow end, function(v) R().glow = v end, "Glow around the icons, in the category colour and style (Appearance)."))
+	c:Add(Dropdown(c.card, "Glow", GLOW_TYPES, function() return core.GlowType(R().glow) or "none" end, function(v) R().glow = v end, "Around the icons, in each category's colour (Appearance). Thin frame is a still edge; the others are animated."))
 	if topIndex and topIndex > 1 then
 		c:Inline({ Button(c.card, "Remove this row", function()
 			P().topRowCount = math.max(1, (P().topRowCount or 1) - 1)
@@ -581,7 +581,7 @@ local function FriendlyEditor(L)
 	c:Add(Switch(c.card, "Only a top row on friendly plates", function() return P().friendlyTopRowOnly end, function(v) P().friendlyTopRowOnly = v end), true)
 	c:Add(Slider(c.card, "Icons", 1, 12, 1, function() return P().friendlyMax end, function(v) P().friendlyMax = v end, nil, off))
 	c:Add(Slider(c.card, "Icon size", 12, 64, 1, function() return P().friendlySize end, function(v) P().friendlySize = v end, nil, off))
-	c:Add(Switch(c.card, "Glow", function() return P().friendlyGlow end, function(v) P().friendlyGlow = v end, nil, off))
+	c:Add(Dropdown(c.card, "Glow", GLOW_TYPES, function() return core.GlowType(P().friendlyGlow) or "none" end, function(v) P().friendlyGlow = v end, nil, off))
 	c:Add(Slider(c.card, "Offset X", -100, 100, 1, function() return P().friendlyOffsetX or P().topOffsetX end, function(v) P().friendlyOffsetX = v end, nil, off))
 	c:Add(Slider(c.card, "Offset Y", -60, 100, 1, function() return P().friendlyOffsetY or P().topOffsetY end, function(v) P().friendlyOffsetY = v end, "Lower moves the row down, towards the plate.", off))
 	c:End()
@@ -590,19 +590,7 @@ end
 
 local function PageAppearance(L)
 	L:Title("Appearance")
-	local c = L:Card("Border")
-	local styles = { { "shadow", "Soft shadow" }, { "thin", "Thin" }, { "double", "Outlined" }, { "none", "None" } }
-	c:Add(Dropdown(c.card, "Border style", styles,
-		function() return P().borderStyle or "shadow" end, function(v) P().borderStyle = v end,
-		"Soft shadow: a crisp edge with a faint fade around it. Outlined: the colour framed by a black line. With Masque on for Skom's Plate Buffs (/msq), its skin is used instead."))
-	c:Add(Slider(c.card, "Border thickness", 1, 3, 1, function() return P().borderSize or 1 end, function(v) P().borderSize = v end,
-		"In screen pixels, so it stays sharp at any UI scale.", function() return P().borderStyle == "none" end))
-	c:Add(Dropdown(c.card, "Border colour", { { "custom", "Custom" }, { "category", "Category" } }, function() return P().borderColorMode end, function(v) P().borderColorMode = v end))
-	c:Add(Color(c.card, "Custom colour", function() local t = P().borderCustomColor; return t[1], t[2], t[3] end,
-		function(r, g, b) P().borderCustomColor = { r, g, b, 1 } end, nil, function() return P().borderColorMode ~= "custom" end))
-	c:End()
-
-	c = L:Card("Timer")
+	local c = L:Card("Timer")
 	c:Add(Switch(c.card, "Show the timer", function() return P().showCooldown end, function(v) P().showCooldown = v end))
 	c:Add(Slider(c.card, "Decimals under (s)", 0, 10, 1, function() return P().decimalThreshold end, function(v) P().decimalThreshold = v end, "Tenths of a second below this. 0: never."))
 	c:Add(Slider(c.card, "Timer size", 6, 30, 1, function() return P().cooldownSize end, function(v) P().cooldownSize = v end, "On a 28 px icon; scales with each row's icons."))
@@ -621,7 +609,7 @@ local function PageAppearance(L)
 	end
 	c:End()
 
-	c = L:Card("Category colours and glow", "Used by rows with Glow on, and by borders set to Category. Thin frame is a still coloured edge; the others are animated glows.")
+	c = L:Card("Category colours", "The colour of each category's glow. The glow itself is set per row (Rows page).")
 	local list = {}
 	for _, cat in ipairs(CATS) do if cat[1] ~= "any" and not cat[6] then list[#list + 1] = { cat[1], cat[2] } end end
 	list[#list + 1] = { "mydebuffs", "My debuffs" }
@@ -629,7 +617,6 @@ local function PageAppearance(L)
 		local k = it[1]
 		c:Add(Color(c.card, it[2], function() local t = P().catGlow[k].color; return t[1], t[2], t[3] end,
 			function(r, g, b) P().catGlow[k].color = { r, g, b } end))
-		c:Add(Dropdown(c.card, "Glow", GLOW_TYPES, function() return P().catGlow[k].type end, function(v) P().catGlow[k].type = v end))
 	end
 	c:End()
 

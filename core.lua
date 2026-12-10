@@ -517,31 +517,46 @@ local function Around(tex, d)
 	tex:SetPoint("BOTTOMRIGHT", d, -d)
 end
 
--- Masque: with the "masque" style its skins replace our border. The client's aura buttons are not a
--- frame type Masque accepts, so a plain frame laid over each button carries the skin.
+-- Masque: SKPB is a group in Masque's own options (/msq). While that group is on, its skin replaces
+-- our border. The client's aura buttons are not a frame type Masque takes, so a plain frame over each
+-- one carries the skin; its size is given to Masque since sizes on plates can be secret.
+local skinned = setmetatable({}, { __mode = "k" }) -- button -> category colour, to redo borders on toggle
+local SkinBorder
+local msqGroup
 local function MasqueGroup()
-	local MSQ = LibStub and LibStub("Masque", true)
-	return MSQ and MSQ:Group("Skom's Plate Buffs", "Auras")
+	if msqGroup == nil then
+		local MSQ = LibStub and LibStub("Masque", true)
+		msqGroup = MSQ and MSQ:Group("Skom's Plate Buffs") or false
+		if msqGroup then
+			msqGroup:RegisterCallback(function() for b, color in pairs(skinned) do SkinBorder(b, color) end end, "Disabled")
+		end
+	end
+	return msqGroup or nil
 end
-function core.HasMasque() return LibStub and LibStub("Masque", true) and true or false end
+core.MasqueGroup = MasqueGroup
+local function MasqueOn()
+	local group = MasqueGroup()
+	return group and not group.db.Disabled
+end
 
-local function SkinMasque(b, regions)
-	if P.borderStyle ~= "masque" then return end
+local function SkinMasque(b, regions, size)
 	local group = MasqueGroup()
 	if not group then return end
 	if not b.msq then
 		b.msq = CreateFrame("Frame", nil, b)
-		b.msq:SetAllPoints()
+		b.msq:SetPoint("CENTER")
 		b.msq:SetFrameLevel(b:GetFrameLevel())
 	end
+	b.msq:SetSize(size, size)
 	group:AddButton(b.msq, regions, "Aura")
+	group:SetFrameSize(size, size, b.msq)
 end
 core.SkinMasque = SkinMasque
 
-local function SkinBorder(b, color)
+function SkinBorder(b, color)
+	skinned[b] = color
 	local style = P.borderStyle or "shadow"
-	-- Masque draws the frame itself; without Masque loaded fall back to the default look
-	if style == "masque" then style = MasqueGroup() and "none" or "shadow" end
+	if style == "masque" or MasqueOn() then style = "none" end
 	local px = PixelSize()
 	local t = math.max(1, P.borderSize or 1) * px
 	local c = P.borderColorMode == "category" and color or P.borderCustomColor or { 0, 0, 0 }
@@ -715,7 +730,7 @@ local function InitButton(button, color, size, glow, dispel)
 	if font then stacks:SetFont(font, math.max(6, (P.stackSize or 8) * scale), flags or "OUTLINE") end
 	stacks:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 0, 0)
 	button:SetApplicationCount(stacks)
-	SkinMasque(button, { Icon = icon, Cooldown = cd, Count = stacks })
+	SkinMasque(button, { Icon = icon, Cooldown = cd, Count = stacks }, size)
 
 	if glow then AddGlow(button, color, size) end
 	if dispel then AddDispelGlow(button, size) end
@@ -959,7 +974,6 @@ local function KickFrame(set)
 	b.cd:SetAllPoints()
 	b.cd:SetDrawEdge(false)
 	b.cd:SetReverse(true)
-	SkinMasque(b, { Icon = b.icon, Cooldown = b.cd })
 	set.kick = b
 	return b
 end
@@ -988,6 +1002,7 @@ function core:OnInterrupted(unit, spellId)
 	b:SetSize(size, size)
 	local color = CatColor("interrupt")
 	SkinBorder(b, color)
+	SkinMasque(b, { Icon = b.icon, Cooldown = b.cd }, size)
 	-- my own kick: its icon and length; anyone else's: generic icon, length from Rows
 	local mine = lastKick and (GetTime() - lastKick.time) < 0.6 and INTERRUPT_BY_ID[lastKick.spellId]
 	local dur = P.interruptLockout or 4
@@ -1216,6 +1231,7 @@ ev:SetScript("OnEvent", function(_, event, arg, ...)
 		if arg ~= ADDON then return end
 		ev:UnregisterEvent("ADDON_LOADED")
 		core.db = LibStub("AceDB-3.0"):New("SkomsPlateBuffsDB", core.defaultSettings, true)
+		MasqueGroup() -- listed in Masque's options from the start
 		for _, e in ipairs({ "OnProfileChanged", "OnProfileCopied", "OnProfileReset" }) do
 			core.db.RegisterCallback(core, e, "ResetSideRows")
 		end

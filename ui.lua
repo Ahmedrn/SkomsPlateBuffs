@@ -624,7 +624,7 @@ local function PageAppearance(L)
 	local function off() return not P().dispelGlow end
 	c:Add(Switch(c.card, "Highlight enemy buffs I can dispel or steal", function() return P().dispelGlow end, function(v) P().dispelGlow = v end, "The game decides which buffs count."), true)
 	c:Add(Dropdown(c.card, "Which rows", { { "all", "Every row" }, { "other", "Only \"Any other aura\" rows" } }, function() return P().dispelGlowScope end, function(v) P().dispelGlowScope = v end, nil, off))
-	c:Add(Dropdown(c.card, "Glow", { { "pixel", "Thin frame" }, { "proc", "Soft halo" } }, function() return P().dispelGlowType end, function(v) P().dispelGlowType = v end, nil, off))
+	c:Add(Dropdown(c.card, "Glow", { { "pixel", "Thin frame" }, { "proc", "Proc glow" } }, function() return P().dispelGlowType end, function(v) P().dispelGlowType = v end, nil, off))
 	c:Add(Color(c.card, "Glow colour", function() local t = P().dispelGlowColor; return t[1], t[2], t[3] end, function(r, g, b) P().dispelGlowColor = { r, g, b } end, nil, off))
 	c:End()
 end

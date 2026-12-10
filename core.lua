@@ -454,11 +454,11 @@ end
 
 -- Static glows only, like MiniAuras: a looping animation would run on every pre-built button, and
 -- buttons cannot be scripted while auras are secret. The Warmane glow types map to two looks.
--- Glow looks. "pixel" (thin frame) and "halo" are still pictures; proc, lines and sparkle are the
+-- Glow looks. "pixel" (thin frame) and "procloop" (dispel glow) are one texture each; proc, lines and sparkle are the
 -- animated glows other addons draw (Glowing Bars, CDM), made by WilduCustomGlow.
 local LCG = LibStub("WilduCustomGlow-1.0")
 local GLOW_LOOK = {
-	pixel = "pixel", border = "pixel", halo = "halo",
+	pixel = "pixel", border = "pixel", procloop = "procloop",
 	proc = "proc", button = "proc", shine = "proc", lines = "lines", sparkle = "sparkle",
 }
 -- A row's glow setting: a look name; true (older profiles) is the thin frame.
@@ -468,7 +468,6 @@ local function GlowType(v)
 end
 core.GlowType = GlowType
 local ANIMATED = { proc = "PROC", lines = "PIXEL", sparkle = "AUTOCAST" }
-local SLOT_GLOW = "Interface\\AddOns\\" .. ADDON .. "\\media\\SlotGlow.tga"
 
 local function ColorGlow(glow, color)
 	if glow.tex then glow.tex:SetVertexColor(color[1], color[2], color[3], 1); return end
@@ -489,10 +488,22 @@ local function AddGlow(button, color, size, glowType)
 		local tex = glow:CreateTexture(nil, "OVERLAY")
 		tex:SetAllPoints()
 		local pad
-		if look == "halo" then
-			tex:SetTexture(SLOT_GLOW)
-			tex:SetBlendMode("BLEND")
-			pad = size / 5
+		if look == "procloop" then
+			-- the proc border's flipbook on one texture, so the client can show and hide it (dispel glow)
+			tex:SetAtlas("UI-HUD-ActionBar-Proc-Loop-Flipbook")
+			tex:SetDesaturated(true)
+			tex:SetBlendMode("ADD")
+			pad = size * 0.2
+			local anim = tex:CreateAnimationGroup()
+			anim:SetLooping("REPEAT")
+			local flip = anim:CreateAnimation("FlipBook")
+			flip:SetFlipBookRows(6)
+			flip:SetFlipBookColumns(5)
+			flip:SetFlipBookFrames(30)
+			flip:SetFlipBookFrameWidth(0)
+			flip:SetFlipBookFrameHeight(0)
+			flip:SetDuration(1)
+			anim:Play()
 		else
 			tex:SetAtlas("wowlabs-spell-icon-frame-highlight")
 			tex:SetDesaturated(true)
@@ -546,7 +557,7 @@ local function AddDispelGlow(button, size)
 	if not (HasStealFilter() and button.AddDispelTypeTexture) then return end
 	local col = P.dispelGlowColor or { 0.7, 0.45, 1 }
 	-- the client shows and hides this texture itself, so it stays a still look
-	local look = { glowType = P.dispelGlowType == "pixel" and "pixel" or "halo", col[1], col[2], col[3] }
+	local look = { glowType = P.dispelGlowType == "pixel" and "pixel" or "procloop", col[1], col[2], col[3] }
 	local f = AddGlow(button, look, size)
 	local tex = f and f.tex
 	if not tex then return end

@@ -84,6 +84,7 @@ local function Draw()
 			local offset = (i - 1) * (size + spacing)
 			if where == "left" then b:SetPoint("RIGHT", h, "RIGHT", -offset, 0) else b:SetPoint("LEFT", h, "LEFT", offset, 0) end
 			core.SkinBorder(b, g.color)
+			core.SkinMasque(b, { Icon = b.icon, Cooldown = b.cd })
 			b.icon:SetTexture(Texture(SAMPLE[g.key] or 134400))
 			-- samples spread over the timer colours: 25, 12, 6 and 2 s left of 30
 			local left = ({ 25, 12, 6, 2 })[(i - 1) % 4 + 1]

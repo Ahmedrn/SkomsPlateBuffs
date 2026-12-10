@@ -4,6 +4,7 @@
 ## Version: 0.13.0-midnight
 ## Author: Skom
 ## SavedVariables: SkomsPlateBuffsDB
+## OptionalDeps: Masque
 ## IconTexture: Interface\AddOns\SkomsPlateBuffs\icon.tga
 
 libs.xml

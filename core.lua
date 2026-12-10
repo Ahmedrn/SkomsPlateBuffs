@@ -449,8 +449,8 @@ end
 -- Static glows only, like MiniAuras: a looping animation would run on every pre-built button, and
 -- buttons cannot be scripted while auras are secret. The Warmane glow types map to two looks.
 -- Glow looks. "pixel" (thin frame) and "procloop" (dispel glow) are one texture each; proc, lines and sparkle are the
--- animated glows other addons draw (Glowing Bars, CDM), made by WilduCustomGlow.
-local LCG = LibStub("WilduCustomGlow-1.0")
+-- animated glows other addons draw (Glowing Bars, CDM), made by our copy of WilduCustomGlow.
+local LCG = LibStub("SkomGlow-1.0")
 local GLOW_LOOK = {
 	pixel = "pixel", border = "pixel", procloop = "procloop",
 	proc = "proc", button = "proc", shine = "proc", lines = "lines", sparkle = "sparkle",

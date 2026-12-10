@@ -28,7 +28,9 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ]]
 
-local MAJOR_VERSION = "WilduCustomGlow-1.0" -- fork of LibCustomGlow-1.0
+-- Skom's Plate Buffs copy: renamed so it never mixes with other addons' copies, and a glow only
+-- builds the parts its own style uses (one per aura icon, so the full set cost seconds on busy plates).
+local MAJOR_VERSION = "SkomGlow-1.0" -- fork of WilduCustomGlow-1.0 (fork of LibCustomGlow-1.0)
 local MINOR_VERSION = 31
 if not LibStub then
     error(MAJOR_VERSION .. " requires LibStub.")
@@ -342,7 +344,7 @@ local function ReserveNativeShape(glow, shape)
     end
 end
 
-function lib.NativeGlow_Create(parent, template, shape)
+function lib.NativeGlow_Create(parent, template, shape, style)
     local glow = CreateFrame("Frame", nil, parent, template)
     glow:EnableMouse(false)
 
@@ -353,8 +355,9 @@ function lib.NativeGlow_Create(parent, template, shape)
     glow.procFlipBook = procFlipBook
 
     glow.autoCastItems = {}
-    for layer = 1, #NATIVE_GLOW_AUTOCAST_SIZES do
-        for sparkle = 1, NATIVE_GLOW_AUTOCAST_MAX_DENSITY do
+    -- default density only (4 a layer): callers here never ask for more
+    for layer = 1, style == "AUTOCAST" and #NATIVE_GLOW_AUTOCAST_SIZES or 0 do
+        for sparkle = 1, 4 do
             local texture = glow:CreateTexture(nil, "OVERLAY", nil, 7)
             texture:SetTexture(NATIVE_GLOW_AUTOCAST_TEXTURE)
             texture:SetTexCoord(unpack(NATIVE_GLOW_AUTOCAST_TEX_COORDS))
@@ -370,7 +373,7 @@ function lib.NativeGlow_Create(parent, template, shape)
     end
 
     glow.antsLayers = {}
-    for layer = 1, NATIVE_GLOW_ANTS_MAX_LAYERS do
+    for layer = 1, style == "ANTS" and NATIVE_GLOW_ANTS_MAX_LAYERS or 0 do
         local texture, animation, flipBook = CreateNativeFlipBook(glow, NATIVE_GLOW_ANTS_ATLAS)
         texture:SetBlendMode("BLEND")
         texture:SetDesaturated(true)
@@ -816,7 +819,7 @@ end
 function lib.NativeGlow_Start(parent, options)
     local glow = parent._NativeGlow
     if not glow then
-        glow = lib.NativeGlow_Create(parent, nil, options.shape)
+        glow = lib.NativeGlow_Create(parent, nil, options.shape, options.style)
         parent._NativeGlow = glow
     end
     if glow.nativeGlowSignature == lib.NativeGlow_GetSignature(options) then

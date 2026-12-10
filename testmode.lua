@@ -38,7 +38,6 @@ local function Icon(h, i, size)
 	local b = h.icons[i]
 	if not b then
 		b = CreateFrame("Frame", nil, h)
-		b.border = b:CreateTexture(nil, "BACKGROUND", nil, 0)
 		b.icon = b:CreateTexture(nil, "BACKGROUND", nil, 1)
 		b.icon:SetAllPoints()
 		b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -49,9 +48,6 @@ local function Icon(h, i, size)
 		h.icons[i] = b
 	end
 	b:SetSize(size, size)
-	b.border:ClearAllPoints()
-	b.border:SetPoint("TOPLEFT", -1, 1)
-	b.border:SetPoint("BOTTOMRIGHT", 1, -1)
 	return b
 end
 
@@ -87,8 +83,7 @@ local function Draw()
 			b:ClearAllPoints()
 			local offset = (i - 1) * (size + spacing)
 			if where == "left" then b:SetPoint("RIGHT", h, "RIGHT", -offset, 0) else b:SetPoint("LEFT", h, "LEFT", offset, 0) end
-			local c = P.borderColorMode == "category" and g.color or P.borderCustomColor or { 0, 0, 0 }
-			b.border:SetColorTexture(c[1], c[2], c[3], 1)
+			core.SkinBorder(b, g.color)
 			b.icon:SetTexture(Texture(SAMPLE[g.key] or 134400))
 			-- samples spread over the timer colours: 25, 12, 6 and 2 s left of 30
 			local left = ({ 25, 12, 6, 2 })[(i - 1) % 4 + 1]

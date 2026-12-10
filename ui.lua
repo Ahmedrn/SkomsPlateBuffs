@@ -591,6 +591,11 @@ end
 local function PageAppearance(L)
 	L:Title("Appearance")
 	local c = L:Card("Border")
+	c:Add(Dropdown(c.card, "Border style", { { "shadow", "Soft shadow" }, { "thin", "Thin" }, { "double", "Outlined" }, { "none", "None" } },
+		function() return P().borderStyle or "shadow" end, function(v) P().borderStyle = v end,
+		"Soft shadow: a crisp edge with a faint fade around it. Outlined: the colour framed by a black line."))
+	c:Add(Slider(c.card, "Border thickness", 1, 3, 1, function() return P().borderSize or 1 end, function(v) P().borderSize = v end,
+		"In screen pixels, so it stays sharp at any UI scale.", function() return P().borderStyle == "none" end))
 	c:Add(Dropdown(c.card, "Border colour", { { "custom", "Custom" }, { "category", "Category" } }, function() return P().borderColorMode end, function(v) P().borderColorMode = v end))
 	c:Add(Color(c.card, "Custom colour", function() local t = P().borderCustomColor; return t[1], t[2], t[3] end,
 		function(r, g, b) P().borderCustomColor = { r, g, b, 1 } end, nil, function() return P().borderColorMode ~= "custom" end))

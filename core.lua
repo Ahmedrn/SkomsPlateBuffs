@@ -483,6 +483,16 @@ local function MasqueScale()
 	return math.min(1.5, math.max(1, fw / iw))
 end
 
+-- Where the Masque skin puts the stack count (its offset from the bottom right), or 0, 0.
+local function MasqueCountOffset()
+	local group = core.MasqueGroup and core.MasqueGroup()
+	if not group or group.db.Disabled then return 0, 0 end
+	local MSQ = LibStub("Masque", true)
+	local skin = MSQ and MSQ:GetSkin(group.db.SkinID)
+	local count = skin and skin.Count
+	return count and count.OffsetX or 0, count and count.OffsetY or 0
+end
+
 -- Returns the glow's frame: show or hide it, recolour it with ColorGlow. Still looks keep their texture in .tex.
 local function AddGlow(button, color, size, glowType)
 	local look = GLOW_LOOK[glowType or color.glowType]
@@ -720,9 +730,11 @@ local function InitButton(button, color, size, glow, dispel)
 	local stacks = overlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
 	local font, _, flags = stacks:GetFont()
 	if font then stacks:SetFont(font, math.max(6, (P.stackSize or 8) * scale), flags or "OUTLINE") end
-	stacks:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", 0, 0)
+	-- placed here, not by Masque: the skin's spot, 2 px lower
+	local cx, cy = MasqueCountOffset()
+	stacks:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", cx, cy - 2)
 	button:SetApplicationCount(stacks)
-	SkinMasque(button, { Icon = icon, Cooldown = cd, Count = stacks }, size)
+	SkinMasque(button, { Icon = icon, Cooldown = cd }, size)
 
 	local glowType = GlowType(glow)
 	if glowType then AddGlow(button, color, size, glowType) end

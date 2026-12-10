@@ -39,32 +39,32 @@ core.defaultSettings = { profile = {
 	topSpacing = 2, topRowSpacing = 7, topOffsetX = -2, topOffsetY = 14, topRowCount = 2,
 	sideHideNoDuration = true,
 	catsV2 = true, -- defaults are already in the new category format; only older saved profiles need Migrate
-	borderColorMode = "custom", borderCustomColor = { 0, 0, 0, 1 }, borderStyle = "shadow", borderSize = 1,
-	cooldownSize = 12, stackSize = 8, showCooldown = true, iconSize = 28, decimalThreshold = 1,
+	borderColorMode = "custom", borderCustomColor = { 0, 0, 0, 1 }, borderStyle = "none", borderSize = 1,
+	cooldownSize = 16, stackSize = 8, showCooldown = true, iconSize = 28, decimalThreshold = 1,
 	sidePrioCC = 9, sidePrioInterrupt = 7, sidePrioRoot = 5, sidePrioImmunity = 9, sidePrioDefensive = 6,
 	sidePrioOffensive = 7, sidePrioOther = 2, sidePrioImmunitySpell = 9, sidePrioSnare = 4, sidePrioDisarm = 6,
 	sidePrioSpeed = 3, sidePrioShield = 5, sidePrioHealing = 5, sidePrioDebuffOther = 3,
 	catGlow = {
-		cc = { type = "proc", color = { 1, 0.3, 0.3 } },
+		cc = { type = "pixel", color = { 1, 0.3, 0.3 } },
 		root = { type = "pixel", color = { 1, 0.65, 0.2 } },
 		snare = { type = "pixel", color = { 0.7, 0.9, 0.3 } },
-		disarm = { type = "proc", color = { 0.95, 0.75, 0.2 } },
+		disarm = { type = "pixel", color = { 0.95, 0.75, 0.2 } },
 		speed = { type = "pixel", color = { 0.4, 0.9, 1 } },
 		shield = { type = "pixel", color = { 0.6, 0.8, 1 } },
 		healing_reduction = { type = "pixel", color = { 0.8, 0.3, 0.8 } },
 		debuff_other = { type = "pixel", color = { 0.85, 0.85, 0.6 } },
-		interrupt = { type = "proc", color = { 1, 0.5, 0 } },
-		immunity = { type = "proc", color = { 0.4, 0.8, 1 } },
-		immunity_spell = { type = "proc", color = { 0.4, 0.8, 1 } },
-		buff_def = { type = "proc", color = { 0.2, 1, 0.3 } },
-		buff_off = { type = "proc", color = { 1, 0.25, 0.25 } },
-		buff_other = { type = "none", color = { 0.8, 0.8, 0.8 } },
+		interrupt = { type = "pixel", color = { 1, 0.5, 0 } },
+		immunity = { type = "pixel", color = { 0.4, 0.8, 1 } },
+		immunity_spell = { type = "pixel", color = { 0.4, 0.8, 1 } },
+		buff_def = { type = "pixel", color = { 0.2, 1, 0.3 } },
+		buff_off = { type = "pixel", color = { 1, 0.25, 0.25 } },
+		buff_other = { type = "pixel", color = { 0.8, 0.8, 0.8 } },
 		tracked = { type = "none", color = { 1, 1, 0.3 } },
-		mydebuffs = { type = "none", color = { 1, 0.8, 0.2 } },
-		tag_bigdef = { type = "proc", color = { 0.4, 0.8, 1 } },
-		tag_extdef = { type = "proc", color = { 0.2, 1, 0.3 } },
-		tag_important = { type = "proc", color = { 1, 0.25, 0.25 } },
-		short = { type = "proc", color = { 1, 0.25, 0.25 } },
+		mydebuffs = { type = "pixel", color = { 0, 0, 0 } },
+		tag_bigdef = { type = "pixel", color = { 0.4, 0.8, 1 } },
+		tag_extdef = { type = "pixel", color = { 0.2, 1, 0.3 } },
+		tag_important = { type = "pixel", color = { 1, 0.25, 0.25 } },
+		short = { type = "pixel", color = { 1, 0.25, 0.25 } },
 		tag_forms = { type = "pixel", color = { 0.35, 0.75, 1 } },
 	},
 	rowLeft = Row { enabled = true, max = 2, size = 40, glow = true, onlyMine = false, show = "buffs",
@@ -455,35 +455,52 @@ end
 
 -- Static glows only, like MiniAuras: a looping animation would run on every pre-built button, and
 -- buttons cannot be scripted while auras are secret. The Warmane glow types map to two looks.
+-- Glow looks. "pixel" (thin frame) and "halo" are still pictures; proc, lines and sparkle are the
+-- animated glows other addons draw (Glowing Bars, CDM), made by WilduCustomGlow.
+local LCG = LibStub("WilduCustomGlow-1.0")
 local GLOW_LOOK = {
-	proc = "halo", button = "halo", shine = "halo",
-	pixel = "pixel", border = "pixel",
+	pixel = "pixel", border = "pixel", halo = "halo",
+	proc = "proc", button = "proc", shine = "proc", lines = "lines", sparkle = "sparkle",
 }
+local ANIMATED = { proc = "PROC", lines = "PIXEL", sparkle = "AUTOCAST" }
 local SLOT_GLOW = "Interface\\AddOns\\" .. ADDON .. "\\media\\SlotGlow.tga"
 
+local function ColorGlow(glow, color)
+	if glow.tex then glow.tex:SetVertexColor(color[1], color[2], color[3], 1); return end
+	LCG.NativeGlow_Start(glow, { style = glow.style, color = { color[1], color[2], color[3], 1 }, width = glow.size, height = glow.size })
+end
+core.ColorGlow = ColorGlow
+
+-- Returns the glow's frame: show or hide it, recolour it with ColorGlow. Still looks keep their texture in .tex.
 local function AddGlow(button, color, size)
 	local look = GLOW_LOOK[color.glowType]
 	if not look then return end
 	local glow = CreateFrame("Frame", nil, button)
 	glow:SetFrameLevel(button:GetFrameLevel() + 5)
-	local tex = glow:CreateTexture(nil, "OVERLAY")
-	tex:SetAllPoints()
-	local pad
-	if look == "halo" then
-		tex:SetTexture(SLOT_GLOW)
-		tex:SetBlendMode("BLEND")
-		pad = size / 5
+	if ANIMATED[look] then
+		glow:SetAllPoints(button)
+		glow.style, glow.size = ANIMATED[look], size
 	else
-		tex:SetAtlas("wowlabs-spell-icon-frame-highlight")
-		tex:SetDesaturated(true)
-		tex:SetBlendMode("BLEND")
-		pad = size * 0.15
+		local tex = glow:CreateTexture(nil, "OVERLAY")
+		tex:SetAllPoints()
+		local pad
+		if look == "halo" then
+			tex:SetTexture(SLOT_GLOW)
+			tex:SetBlendMode("BLEND")
+			pad = size / 5
+		else
+			tex:SetAtlas("wowlabs-spell-icon-frame-highlight")
+			tex:SetDesaturated(true)
+			tex:SetBlendMode("BLEND")
+			pad = size * 0.15
+		end
+		glow:SetPoint("TOPLEFT", button, "TOPLEFT", -pad, pad)
+		glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", pad, -pad)
+		glow.tex = tex
 	end
-	tex:SetVertexColor(color[1], color[2], color[3], 1)
-	glow:SetPoint("TOPLEFT", button, "TOPLEFT", -pad, pad)
-	glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", pad, -pad)
+	ColorGlow(glow, color)
 	glow:Show()
-	return tex
+	return glow
 end
 core.AddGlow = AddGlow
 
@@ -561,8 +578,10 @@ end
 local function AddDispelGlow(button, size)
 	if not (HasStealFilter() and button.AddDispelTypeTexture) then return end
 	local col = P.dispelGlowColor or { 0.7, 0.45, 1 }
-	local look = { glowType = P.dispelGlowType == "pixel" and "pixel" or "proc", col[1], col[2], col[3] }
-	local tex = AddGlow(button, look, size)
+	-- the client shows and hides this texture itself, so it stays a still look
+	local look = { glowType = P.dispelGlowType == "pixel" and "pixel" or "halo", col[1], col[2], col[3] }
+	local f = AddGlow(button, look, size)
+	local tex = f and f.tex
 	if not tex then return end
 	local map = {}
 	for _, k in ipairs({ "Magic", "Curse", "Disease", "Poison", "Bleed", "None", "" }) do
@@ -980,8 +999,8 @@ function core:OnInterrupted(unit, spellId)
 	else
 		b.icon:SetTexture(KICK_ICON)
 	end
-	if glow and not b.glowTex then b.glowTex = AddGlow(b, color, size) end
-	if b.glowTex then b.glowTex:GetParent():SetShown(glow and true or false); b.glowTex:SetVertexColor(color[1], color[2], color[3], 1) end
+	if glow and not b.glow then b.glow = AddGlow(b, color, size) end
+	if b.glow then b.glow:SetShown(glow and true or false); ColorGlow(b.glow, color) end
 	local fs = b.cd.GetCountdownFontString and b.cd:GetCountdownFontString()
 	if fs then fs:SetFont(STANDARD_TEXT_FONT, math.max(6, (P.cooldownSize or 11) * size / math.max(1, P.iconSize or 28)), "OUTLINE") end
 	b.cd:SetCooldown(GetTime(), dur)

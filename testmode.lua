@@ -92,14 +92,13 @@ local function Draw()
 			local fs = b.cd.GetCountdownFontString and b.cd:GetCountdownFontString()
 			if fs then fs:SetFont(STANDARD_TEXT_FONT, math.max(6, (P.cooldownSize or 11) * size / math.max(1, P.iconSize or 28)), "OUTLINE") end
 			if fs then fs:SetTextColor(core.TimerColor(left, 30)) end
-			-- one glow per sample icon, made again only when its look (halo or thin frame) or size changes
+			-- one glow per sample icon, made again only when its look or size changes
 			local look = glow and g.color.glowType or nil
 			if look and (b.glowLook ~= look or b.glowSize ~= size) then
 				if b.glowFrame then b.glowFrame:Hide() end
-				local tex = core.AddGlow(b, g.color, size)
-				b.glowFrame, b.glowTex, b.glowLook, b.glowSize = tex and tex:GetParent() or nil, tex, look, size
+				b.glowFrame, b.glowLook, b.glowSize = core.AddGlow(b, g.color, size), look, size
 			end
-			if b.glowTex and look then b.glowTex:SetVertexColor(g.color[1], g.color[2], g.color[3], 1) end
+			if b.glowFrame and look then core.ColorGlow(b.glowFrame, g.color) end
 			if b.glowFrame then b.glowFrame:SetShown(look ~= nil and b.glowLook == look) end
 			b:Show()
 		end

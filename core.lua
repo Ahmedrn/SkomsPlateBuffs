@@ -449,35 +449,52 @@ end
 
 -- Static glows only, like MiniAuras: a looping animation would run on every pre-built button, and
 -- buttons cannot be scripted while auras are secret. The Warmane glow types map to two looks.
+-- Glow looks. "pixel" (thin frame) and "halo" are still pictures; proc, lines and sparkle are the
+-- animated glows other addons draw (Glowing Bars, CDM), made by WilduCustomGlow.
+local LCG = LibStub("WilduCustomGlow-1.0")
 local GLOW_LOOK = {
-	proc = "halo", button = "halo", shine = "halo",
-	pixel = "pixel", border = "pixel",
+	pixel = "pixel", border = "pixel", halo = "halo",
+	proc = "proc", button = "proc", shine = "proc", lines = "lines", sparkle = "sparkle",
 }
+local ANIMATED = { proc = "PROC", lines = "PIXEL", sparkle = "AUTOCAST" }
 local SLOT_GLOW = "Interface\\AddOns\\" .. ADDON .. "\\media\\SlotGlow.tga"
 
+local function ColorGlow(glow, color)
+	if glow.tex then glow.tex:SetVertexColor(color[1], color[2], color[3], 1); return end
+	LCG.NativeGlow_Start(glow, { style = glow.style, color = { color[1], color[2], color[3], 1 }, width = glow.size, height = glow.size })
+end
+core.ColorGlow = ColorGlow
+
+-- Returns the glow's frame: show or hide it, recolour it with ColorGlow. Still looks keep their texture in .tex.
 local function AddGlow(button, color, size)
 	local look = GLOW_LOOK[color.glowType]
 	if not look then return end
 	local glow = CreateFrame("Frame", nil, button)
 	glow:SetFrameLevel(button:GetFrameLevel() + 5)
-	local tex = glow:CreateTexture(nil, "OVERLAY")
-	tex:SetAllPoints()
-	local pad
-	if look == "halo" then
-		tex:SetTexture(SLOT_GLOW)
-		tex:SetBlendMode("BLEND")
-		pad = size / 5
+	if ANIMATED[look] then
+		glow:SetAllPoints(button)
+		glow.style, glow.size = ANIMATED[look], size
 	else
-		tex:SetAtlas("wowlabs-spell-icon-frame-highlight")
-		tex:SetDesaturated(true)
-		tex:SetBlendMode("BLEND")
-		pad = size * 0.15
+		local tex = glow:CreateTexture(nil, "OVERLAY")
+		tex:SetAllPoints()
+		local pad
+		if look == "halo" then
+			tex:SetTexture(SLOT_GLOW)
+			tex:SetBlendMode("BLEND")
+			pad = size / 5
+		else
+			tex:SetAtlas("wowlabs-spell-icon-frame-highlight")
+			tex:SetDesaturated(true)
+			tex:SetBlendMode("BLEND")
+			pad = size * 0.15
+		end
+		glow:SetPoint("TOPLEFT", button, "TOPLEFT", -pad, pad)
+		glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", pad, -pad)
+		glow.tex = tex
 	end
-	tex:SetVertexColor(color[1], color[2], color[3], 1)
-	glow:SetPoint("TOPLEFT", button, "TOPLEFT", -pad, pad)
-	glow:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", pad, -pad)
+	ColorGlow(glow, color)
 	glow:Show()
-	return tex
+	return glow
 end
 core.AddGlow = AddGlow
 
@@ -555,8 +572,10 @@ end
 local function AddDispelGlow(button, size)
 	if not (HasStealFilter() and button.AddDispelTypeTexture) then return end
 	local col = P.dispelGlowColor or { 0.7, 0.45, 1 }
-	local look = { glowType = P.dispelGlowType == "pixel" and "pixel" or "proc", col[1], col[2], col[3] }
-	local tex = AddGlow(button, look, size)
+	-- the client shows and hides this texture itself, so it stays a still look
+	local look = { glowType = P.dispelGlowType == "pixel" and "pixel" or "halo", col[1], col[2], col[3] }
+	local f = AddGlow(button, look, size)
+	local tex = f and f.tex
 	if not tex then return end
 	local map = {}
 	for _, k in ipairs({ "Magic", "Curse", "Disease", "Poison", "Bleed", "None", "" }) do
@@ -986,8 +1005,8 @@ function core:OnInterrupted(unit, spellId)
 	else
 		b.icon:SetTexture(KICK_ICON)
 	end
-	if glow and not b.glowTex then b.glowTex = AddGlow(b, color, size) end
-	if b.glowTex then b.glowTex:GetParent():SetShown(glow and true or false); b.glowTex:SetVertexColor(color[1], color[2], color[3], 1) end
+	if glow and not b.glow then b.glow = AddGlow(b, color, size) end
+	if b.glow then b.glow:SetShown(glow and true or false); ColorGlow(b.glow, color) end
 	local fs = b.cd.GetCountdownFontString and b.cd:GetCountdownFontString()
 	if fs then fs:SetFont(STANDARD_TEXT_FONT, math.max(6, (P.cooldownSize or 11) * size / math.max(1, P.iconSize or 28)), "OUTLINE") end
 	b.cd:SetCooldown(GetTime(), dur)

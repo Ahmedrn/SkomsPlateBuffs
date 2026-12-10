@@ -469,7 +469,7 @@ local function NameIcon(name)
 end
 
 local SHOW = { { "all", "Buffs and debuffs" }, { "debuffs", "Debuffs only" }, { "buffs", "Buffs only" } }
-local GLOW_TYPES = { { "none", "None" }, { "pixel", "Thin frame" }, { "proc", "Soft halo" } }
+local GLOW_TYPES = { { "none", "None" }, { "pixel", "Thin frame" }, { "proc", "Proc glow" }, { "lines", "Pixel glow" }, { "sparkle", "Autocast glow" } }
 local KIND_CARD = {
 	{ "debuff", "Debuffs", "Crowd control works on every plate. The others only work on enemy plates: the game applies debuff spell lists only to units you cannot help." },
 	{ "tag", "Buffs the game tags", "Work on every plate. The game decides which spells carry each tag; addons cannot change it." },
@@ -622,7 +622,7 @@ local function PageAppearance(L)
 	end
 	c:End()
 
-	c = L:Card("Category colours and glow", "Used by rows with Glow on, and by borders set to Category. Only still glows can be drawn on the game's aura frames: a thin frame or a soft halo.")
+	c = L:Card("Category colours and glow", "Used by rows with Glow on, and by borders set to Category. Thin frame is a still coloured edge; the others are animated glows.")
 	local list = {}
 	for _, cat in ipairs(CATS) do if cat[1] ~= "any" and not cat[6] then list[#list + 1] = { cat[1], cat[2] } end end
 	list[#list + 1] = { "mydebuffs", "My debuffs" }

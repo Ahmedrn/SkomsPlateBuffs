@@ -4,6 +4,7 @@
 ## Version: 0.12.2-forever
 ## Author: Skom
 ## SavedVariables: SkomsPlateBuffsDB
+## OptionalDeps: Masque
 ## IconTexture: Interface\AddOns\SkomsPlateBuffs\icon.tga
 
 libs.xml

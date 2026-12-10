@@ -38,7 +38,6 @@ core.defaultSettings = { profile = {
 	sideSpacing = 2, sideOffsetX = 2, sideOffsetY = 0, sideAnchorHealthBar = true,
 	topSpacing = 2, topRowSpacing = 2, topOffsetX = 0, topOffsetY = 10, topRowCount = 2,
 	sideHideNoDuration = true,
-	borderColorMode = "custom", borderCustomColor = { 0.12, 0.12, 0.12, 1 }, borderStyle = "shadow", borderSize = 1,
 	cooldownSize = 11, stackSize = 8, showCooldown = true, iconSize = 28, decimalThreshold = 5,
 	sidePrioCC = 9, sidePrioInterrupt = 7, sidePrioRoot = 5, sidePrioImmunity = 9, sidePrioDefensive = 7,
 	sidePrioOffensive = 6, sidePrioOther = 2, sidePrioImmunitySpell = 9, sidePrioSnare = 4, sidePrioDisarm = 6,
@@ -67,19 +66,19 @@ core.defaultSettings = { profile = {
 		short = { type = "pixel", color = { 1, 0.55, 0.25 } },
 		tag_forms = { type = "pixel", color = { 0.35, 0.75, 1 } },
 	},
-	rowLeft = Row { enabled = true, max = 3, size = 32, glow = true, onlyMine = false, show = "buffs",
+	rowLeft = Row { enabled = true, max = 3, size = 32, glow = "pixel", onlyMine = false, show = "buffs",
 		cats = { immunity = true, buff_def = true, buff_off = true, tag_bigdef = true, tag_extdef = true, tag_important = true, short = true } },
-	rowRight = Row { enabled = true, max = 3, size = 32, glow = true, onlyMine = false, show = "debuffs",
+	rowRight = Row { enabled = true, max = 3, size = 32, glow = "pixel", onlyMine = false, show = "debuffs",
 		cats = { cc = true, root = true, tether = true, interrupt = true, snare = true, healing_reduction = true, disarm = true, debuff_other = true } },
-	rowTop1 = Row { enabled = true, max = 6, size = 24, glow = false, onlyMine = true, show = "debuffs", myDebuffs = true, cats = {} },
-	rowTop2 = Row { enabled = true, max = 4, size = 28, glow = true, onlyMine = false, show = "buffs",
+	rowTop1 = Row { enabled = true, max = 6, size = 24, glow = "none", onlyMine = true, show = "debuffs", myDebuffs = true, cats = {} },
+	rowTop2 = Row { enabled = true, max = 4, size = 28, glow = "pixel", onlyMine = false, show = "buffs",
 		cats = { buff_other = true, speed = true, shield = true } },
-	rowTop3 = Row { enabled = true, max = 4, size = 24, glow = false, onlyMine = false, show = "all", cats = {} },
-	rowTop4 = Row { enabled = true, max = 4, size = 24, glow = false, onlyMine = false, show = "all", cats = {} },
-	rowTop5 = Row { enabled = true, max = 4, size = 24, glow = false, onlyMine = false, show = "all", cats = {} },
-	rowTop6 = Row { enabled = true, max = 4, size = 24, glow = false, onlyMine = false, show = "all", cats = {} },
+	rowTop3 = Row { enabled = true, max = 4, size = 24, glow = "none", onlyMine = false, show = "all", cats = {} },
+	rowTop4 = Row { enabled = true, max = 4, size = 24, glow = "none", onlyMine = false, show = "all", cats = {} },
+	rowTop5 = Row { enabled = true, max = 4, size = 24, glow = "none", onlyMine = false, show = "all", cats = {} },
+	rowTop6 = Row { enabled = true, max = 4, size = 24, glow = "none", onlyMine = false, show = "all", cats = {} },
 	myDebuffs = {}, myDebuffHidden = {},
-	friendlyTopRowOnly = false, friendlyMax = 4, friendlySize = 28, friendlyGlow = true,
+	friendlyTopRowOnly = false, friendlyMax = 4, friendlySize = 28, friendlyGlow = "pixel",
 	friendlyCats = { cc = true, root = true, interrupt = true, disarm = true },
 	dispelGlow = true, dispelGlowScope = "all", dispelGlowType = "pixel", dispelGlowColor = { 0.7, 0.45, 1 },
 	customSpells = {},
@@ -456,6 +455,12 @@ local GLOW_LOOK = {
 	pixel = "pixel", border = "pixel", halo = "halo",
 	proc = "proc", button = "proc", shine = "proc", lines = "lines", sparkle = "sparkle",
 }
+-- A row's glow setting: a look name; true (older profiles) is the thin frame.
+local function GlowType(v)
+	if v == true then return "pixel" end
+	if v and v ~= "none" and GLOW_LOOK[v] then return v end
+end
+core.GlowType = GlowType
 local ANIMATED = { proc = "PROC", lines = "PIXEL", sparkle = "AUTOCAST" }
 local SLOT_GLOW = "Interface\\AddOns\\" .. ADDON .. "\\media\\SlotGlow.tga"
 
@@ -466,8 +471,8 @@ end
 core.ColorGlow = ColorGlow
 
 -- Returns the glow's frame: show or hide it, recolour it with ColorGlow. Still looks keep their texture in .tex.
-local function AddGlow(button, color, size)
-	local look = GLOW_LOOK[color.glowType]
+local function AddGlow(button, color, size, glowType)
+	local look = GLOW_LOOK[glowType or color.glowType]
 	if not look then return end
 	local glow = CreateFrame("Frame", nil, button)
 	glow:SetFrameLevel(button:GetFrameLevel() + 5)
@@ -498,40 +503,18 @@ local function AddGlow(button, color, size)
 end
 core.AddGlow = AddGlow
 
--- Icon border styles, sized in whole screen pixels so the edges stay crisp at any UI scale.
--- shortcut: the pixel size uses UIParent's scale; plates scaled by nameplate CVars come out slightly off.
-local function PixelSize()
-	local _, h = GetPhysicalScreenSize()
-	return 768 / math.max(1, h or 768) / UIParent:GetEffectiveScale()
-end
-
-local function Around(tex, d)
-	tex:ClearAllPoints()
-	tex:SetPoint("TOPLEFT", -d, d)
-	tex:SetPoint("BOTTOMRIGHT", d, -d)
-end
-
--- Masque: SKPB is a group in Masque's own options (/msq). While that group is on, its skin replaces
--- our border. The client's aura buttons are not a frame type Masque takes, so a plain frame over each
--- one carries the skin; its size is given to Masque since sizes on plates can be secret.
-local skinned = setmetatable({}, { __mode = "k" }) -- button -> category colour, to redo borders on toggle
-local SkinBorder
+-- Masque: SKPB is a group in Masque's own options (/msq). The client's aura buttons are not a frame
+-- type Masque takes, so a plain frame over each one carries the skin; its size is given to Masque
+-- since sizes on plates can be secret.
 local msqGroup
 local function MasqueGroup()
 	if msqGroup == nil then
 		local MSQ = LibStub and LibStub("Masque", true)
 		msqGroup = MSQ and MSQ:Group("Skom's Plate Buffs") or false
-		if msqGroup then
-			msqGroup:RegisterCallback(function() for b, color in pairs(skinned) do SkinBorder(b, color) end end, "Disabled")
-		end
 	end
 	return msqGroup or nil
 end
 core.MasqueGroup = MasqueGroup
-local function MasqueOn()
-	local group = MasqueGroup()
-	return group and not group.db.Disabled
-end
 
 local function SkinMasque(b, regions, size)
 	local group = MasqueGroup()
@@ -546,37 +529,6 @@ local function SkinMasque(b, regions, size)
 	group:SetFrameSize(size, size, b.msq)
 end
 core.SkinMasque = SkinMasque
-
-function SkinBorder(b, color)
-	skinned[b] = color
-	local style = P.borderStyle or "shadow"
-	if style == "masque" or MasqueOn() then style = "none" end
-	local px = PixelSize()
-	local t = math.max(1, P.borderSize or 1) * px
-	local c = P.borderColorMode == "category" and color or P.borderCustomColor or { 0, 0, 0 }
-	if not b.border then
-		b.border = b:CreateTexture(nil, "BACKGROUND", nil, 0)
-		b.borderOuter = b:CreateTexture(nil, "BACKGROUND", nil, -1)
-		b.borderOuter:SetColorTexture(0, 0, 0, 1)
-		b.shadow = {}
-		-- three see-through squares stacked behind: a soft 3-pixel fade outside the border
-		for i = 1, 3 do
-			local s = b:CreateTexture(nil, "BACKGROUND", nil, -1 - i)
-			s:SetColorTexture(0, 0, 0, 0.3)
-			b.shadow[i] = s
-		end
-	end
-	b.border:SetColorTexture(c[1], c[2], c[3], 1)
-	b.border:SetShown(style ~= "none")
-	Around(b.border, t)
-	b.borderOuter:SetShown(style == "double")
-	Around(b.borderOuter, t + px)
-	for i, s in ipairs(b.shadow) do
-		s:SetShown(style == "shadow")
-		Around(s, t + i * px)
-	end
-end
-core.SkinBorder = SkinBorder
 
 -- Glow on enemy buffs the player can dispel or steal: the client shows it only on those.
 local function HasStealFilter()
@@ -678,7 +630,6 @@ local function InitButton(button, color, size, glow, dispel)
 	button:SetSize(size, size)
 	button:EnableMouse(false)
 
-	SkinBorder(button, color)
 
 	local icon = button:CreateTexture(nil, "BACKGROUND", nil, 1)
 	icon:SetAllPoints(button)
@@ -726,7 +677,8 @@ local function InitButton(button, color, size, glow, dispel)
 	button:SetApplicationCount(stacks)
 	SkinMasque(button, { Icon = icon, Cooldown = cd, Count = stacks }, size)
 
-	if glow then AddGlow(button, color, size) end
+	local glowType = GlowType(glow)
+	if glowType then AddGlow(button, color, size, glowType) end
 	if dispel then AddDispelGlow(button, size) end
 end
 
@@ -1007,7 +959,6 @@ function core:OnInterrupted(unit, spellId)
 	b:SetFrameLevel(set.anchor:GetFrameLevel() + 11)
 	b:SetSize(size, size)
 	local color = CatColor("interrupt")
-	SkinBorder(b, color)
 	SkinMasque(b, { Icon = b.icon, Cooldown = b.cd }, size)
 	-- my own kick: its icon and length; anyone else's: generic icon, length from Rows
 	local mine = lastKick and (GetTime() - lastKick.time) < 0.6 and INTERRUPT_BY_ID[lastKick.spellId]
@@ -1020,8 +971,12 @@ function core:OnInterrupted(unit, spellId)
 	else
 		b.icon:SetTexture(KICK_ICON)
 	end
-	if glow and not b.glow then b.glow = AddGlow(b, color, size) end
-	if b.glow then b.glow:SetShown(glow and true or false); ColorGlow(b.glow, color) end
+	local glowType = GlowType(glow)
+	if glowType and b.glowLook ~= glowType then
+		if b.glow then b.glow:Hide() end
+		b.glow, b.glowLook = AddGlow(b, color, size, glowType), glowType
+	end
+	if b.glow then b.glow:SetShown(glowType ~= nil); ColorGlow(b.glow, color) end
 	local fs = b.cd.GetCountdownFontString and b.cd:GetCountdownFontString()
 	if fs then fs:SetFont(STANDARD_TEXT_FONT, math.max(6, (P.cooldownSize or 11) * size / math.max(1, P.iconSize or 28)), "OUTLINE") end
 	b.cd:SetCooldown(GetTime(), dur)
@@ -1081,7 +1036,7 @@ local function Ser(v, out)
 		out[#out + 1] = tostring(v)
 	end
 end
-local SKIN_KEYS = { "borderColorMode", "borderCustomColor", "borderStyle", "borderSize", "cooldownSize", "stackSize", "showCooldown", "iconSize",
+local SKIN_KEYS = { "cooldownSize", "stackSize", "showCooldown", "iconSize",
 	"decimalThreshold", "timerColorByTime", "timerYellowAt",
 	"timerOrangeAt", "timerRedAt", "timerColors", "dispelGlow", "dispelGlowScope", "dispelGlowType", "dispelGlowColor",
 	"topSpacing", "sideSpacing" }

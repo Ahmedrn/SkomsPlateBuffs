@@ -83,7 +83,6 @@ local function Draw()
 			b:ClearAllPoints()
 			local offset = (i - 1) * (size + spacing)
 			if where == "left" then b:SetPoint("RIGHT", h, "RIGHT", -offset, 0) else b:SetPoint("LEFT", h, "LEFT", offset, 0) end
-			core.SkinBorder(b, g.color)
 			core.SkinMasque(b, { Icon = b.icon, Cooldown = b.cd }, size)
 			b.icon:SetTexture(Texture(SAMPLE[g.key] or 134400))
 			-- samples spread over the timer colours: 25, 12, 6 and 2 s left of 30
@@ -93,10 +92,10 @@ local function Draw()
 			if fs then fs:SetFont(STANDARD_TEXT_FONT, math.max(6, (P.cooldownSize or 11) * size / math.max(1, P.iconSize or 28)), "OUTLINE") end
 			if fs then fs:SetTextColor(core.TimerColor(left, 30)) end
 			-- one glow per sample icon, made again only when its look or size changes
-			local look = glow and g.color.glowType or nil
+			local look = core.GlowType(glow)
 			if look and (b.glowLook ~= look or b.glowSize ~= size) then
 				if b.glowFrame then b.glowFrame:Hide() end
-				b.glowFrame, b.glowLook, b.glowSize = core.AddGlow(b, g.color, size), look, size
+				b.glowFrame, b.glowLook, b.glowSize = core.AddGlow(b, g.color, size, look), look, size
 			end
 			if b.glowFrame and look then core.ColorGlow(b.glowFrame, g.color) end
 			if b.glowFrame then b.glowFrame:SetShown(look ~= nil and b.glowLook == look) end

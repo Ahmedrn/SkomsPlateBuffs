@@ -38,7 +38,7 @@ core.defaultSettings = { profile = {
 	sideSpacing = 2, sideOffsetX = 2, sideOffsetY = 0, sideAnchorHealthBar = true,
 	topSpacing = 2, topRowSpacing = 2, topOffsetX = 0, topOffsetY = 10, topRowCount = 2,
 	sideHideNoDuration = true,
-	borderColorMode = "custom", borderCustomColor = { 0.12, 0.12, 0.12, 1 },
+	borderColorMode = "custom", borderCustomColor = { 0.12, 0.12, 0.12, 1 }, borderStyle = "shadow", borderSize = 1,
 	cooldownSize = 11, stackSize = 8, showCooldown = true, iconSize = 28, decimalThreshold = 5,
 	sidePrioCC = 9, sidePrioInterrupt = 7, sidePrioRoot = 5, sidePrioImmunity = 9, sidePrioDefensive = 7,
 	sidePrioOffensive = 6, sidePrioOther = 2, sidePrioImmunitySpell = 9, sidePrioSnare = 4, sidePrioDisarm = 6,
@@ -484,6 +484,48 @@ local function AddGlow(button, color, size)
 end
 core.AddGlow = AddGlow
 
+-- Icon border styles, sized in whole screen pixels so the edges stay crisp at any UI scale.
+-- shortcut: the pixel size uses UIParent's scale; plates scaled by nameplate CVars come out slightly off.
+local function PixelSize()
+	local _, h = GetPhysicalScreenSize()
+	return 768 / math.max(1, h or 768) / UIParent:GetEffectiveScale()
+end
+
+local function Around(tex, d)
+	tex:ClearAllPoints()
+	tex:SetPoint("TOPLEFT", -d, d)
+	tex:SetPoint("BOTTOMRIGHT", d, -d)
+end
+
+local function SkinBorder(b, color)
+	local style = P.borderStyle or "shadow"
+	local px = PixelSize()
+	local t = math.max(1, P.borderSize or 1) * px
+	local c = P.borderColorMode == "category" and color or P.borderCustomColor or { 0, 0, 0 }
+	if not b.border then
+		b.border = b:CreateTexture(nil, "BACKGROUND", nil, 0)
+		b.borderOuter = b:CreateTexture(nil, "BACKGROUND", nil, -1)
+		b.borderOuter:SetColorTexture(0, 0, 0, 1)
+		b.shadow = {}
+		-- three see-through squares stacked behind: a soft 3-pixel fade outside the border
+		for i = 1, 3 do
+			local s = b:CreateTexture(nil, "BACKGROUND", nil, -1 - i)
+			s:SetColorTexture(0, 0, 0, 0.3)
+			b.shadow[i] = s
+		end
+	end
+	b.border:SetColorTexture(c[1], c[2], c[3], 1)
+	b.border:SetShown(style ~= "none")
+	Around(b.border, t)
+	b.borderOuter:SetShown(style == "double")
+	Around(b.borderOuter, t + px)
+	for i, s in ipairs(b.shadow) do
+		s:SetShown(style == "shadow")
+		Around(s, t + i * px)
+	end
+end
+core.SkinBorder = SkinBorder
+
 -- Glow on enemy buffs the player can dispel or steal: the client shows it only on those.
 local function HasStealFilter()
 	return Enum and Enum.CustomAuraButtonDispelTypeStealableFilter and Enum.CustomAuraButtonDispelTypeStealableFilter.Stealable
@@ -582,12 +624,7 @@ local function InitButton(button, color, size, glow, dispel)
 	button:SetSize(size, size)
 	button:EnableMouse(false)
 
-	local border = button:CreateTexture(nil, "BACKGROUND", nil, 0)
-	local thick = 1
-	border:SetPoint("TOPLEFT", -thick, thick)
-	border:SetPoint("BOTTOMRIGHT", thick, -thick)
-	local c = P.borderColorMode == "category" and color or P.borderCustomColor or { 0, 0, 0 }
-	border:SetColorTexture(c[1], c[2], c[3], 1)
+	SkinBorder(button, color)
 
 	local icon = button:CreateTexture(nil, "BACKGROUND", nil, 1)
 	icon:SetAllPoints(button)
@@ -869,9 +906,6 @@ local function KickFrame(set)
 	local b = set.kick
 	if b then return b end
 	b = CreateFrame("Frame", nil, set.plate)
-	b.border = b:CreateTexture(nil, "BACKGROUND", nil, 0)
-	b.border:SetPoint("TOPLEFT", -1, 1)
-	b.border:SetPoint("BOTTOMRIGHT", 1, -1)
 	b.icon = b:CreateTexture(nil, "BACKGROUND", nil, 1)
 	b.icon:SetAllPoints()
 	b.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
@@ -906,8 +940,7 @@ function core:OnInterrupted(unit, spellId)
 	b:SetFrameLevel(set.anchor:GetFrameLevel() + 11)
 	b:SetSize(size, size)
 	local color = CatColor("interrupt")
-	local bc = P.borderColorMode == "category" and color or P.borderCustomColor or { 0, 0, 0 }
-	b.border:SetColorTexture(bc[1], bc[2], bc[3], 1)
+	SkinBorder(b, color)
 	-- my own kick: its icon and length; anyone else's: generic icon, length from Rows
 	local mine = lastKick and (GetTime() - lastKick.time) < 0.6 and INTERRUPT_BY_ID[lastKick.spellId]
 	local dur = P.interruptLockout or 4
@@ -980,7 +1013,7 @@ local function Ser(v, out)
 		out[#out + 1] = tostring(v)
 	end
 end
-local SKIN_KEYS = { "borderColorMode", "borderCustomColor", "cooldownSize", "stackSize", "showCooldown", "iconSize",
+local SKIN_KEYS = { "borderColorMode", "borderCustomColor", "borderStyle", "borderSize", "cooldownSize", "stackSize", "showCooldown", "iconSize",
 	"decimalThreshold", "timerColorByTime", "timerYellowAt",
 	"timerOrangeAt", "timerRedAt", "timerColors", "dispelGlow", "dispelGlowScope", "dispelGlowType", "dispelGlowColor",
 	"topSpacing", "sideSpacing" }

@@ -396,9 +396,11 @@ end
 
 -- the debuffs this class applies itself: the starting point of the "My debuffs" list (Spells tab)
 core.MyDebuffSeeds = {}
+-- Paladin blessings are buffs, not debuffs: kept in spellList4 but not offered in My debuffs
+local notDebuffs = { [20217] = 1, [48932] = 1, [20911] = 1, [48936] = 1, [25898] = 1, [48934] = 1, [25899] = 1, [48938] = 1 }
 if classSpells and classSpells.spellList4 then
 	for _, id in ipairs(classSpells.spellList4) do
-		core.MyDebuffSeeds[#core.MyDebuffSeeds + 1] = id
+		if not notDebuffs[id] then core.MyDebuffSeeds[#core.MyDebuffSeeds + 1] = id end
 	end
 end
 

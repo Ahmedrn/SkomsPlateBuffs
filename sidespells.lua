@@ -566,10 +566,21 @@ local function IsHardCCSpell(id, name)
 	return c == "cc" or c == "interrupt" or c == "disarm"
 end
 
+-- Learned debuffs are stored per class (P.myDebuffs[CLASS][name]) so a profile shared between
+-- characters never mixes classes. Old flat entries (name = number) are ignored.
+local function MyLearned()
+	if P.myDebuffs == nil then return nil end
+	local class = select(2, UnitClass("player")) or "?"
+	local t = P.myDebuffs[class]
+	if type(t) ~= "table" then t = {}; P.myDebuffs[class] = t end
+	return t
+end
+
 function core:LearnMyDebuff(id, name)
-	if not name or P.myDebuffs == nil or P.myDebuffs[name] then return end
+	local learned = MyLearned()
+	if not name or not learned or learned[name] then return end
 	if IsHardCCSpell(id, name) then return end
-	P.myDebuffs[name] = id
+	learned[name] = id
 	if core.BuildMyDebuffsUI then
 		core:BuildMyDebuffsUI()
 		local registry = LibStub("AceConfigRegistry-3.0", true)
@@ -683,7 +694,7 @@ function core:BuildMyDebuffsUI()
 		local name = GetSpellInfo(id)
 		if name and not IsHardCCSpell(id, name) then entries[name] = id end
 	end
-	for name, id in pairs(P.myDebuffs or {}) do
+	for name, id in pairs(MyLearned() or {}) do
 		if not entries[name] then entries[name] = id end
 	end
 	local list = {}
@@ -850,7 +861,7 @@ function core:BuildSearchUI()
 		local name = GetSpellInfo(id)
 		if name and not IsHardCCSpell(id, name) then mine[name] = id end
 	end
-	for name, id in pairs(P.myDebuffs or {}) do
+	for name, id in pairs(MyLearned() or {}) do
 		if not mine[name] then mine[name] = id end
 	end
 	for name, id in pairs(mine) do

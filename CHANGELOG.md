@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- "My debuffs" now lists only the debuffs of the class you are playing, and no longer offers Paladin blessings.
+
 ## 1.2.0 (2026-10-29)
 
 - Unticking a category in "Show in this row" is now remembered; the default categories used to come back.

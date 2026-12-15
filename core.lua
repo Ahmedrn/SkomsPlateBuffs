@@ -454,7 +454,7 @@ end
 
 -- Static glows only, like MiniAuras: a looping animation would run on every pre-built button, and
 -- buttons cannot be scripted while auras are secret. The Warmane glow types map to two looks.
--- Glow looks. "pixel" (thin frame) and "procloop" (dispel glow) are one texture each; proc, lines and sparkle are the
+-- Glow looks. "pixel" (thin frame), "procloop" (dispel glow) and "proc" are one texture each; lines and sparkle are the
 -- animated glows other addons draw (Glowing Bars, CDM), made by our copy of WilduCustomGlow.
 local LCG = LibStub("SkomGlow-1.0")
 local GLOW_LOOK = {
@@ -467,7 +467,9 @@ local function GlowType(v)
 	if v and v ~= "none" and GLOW_LOOK[v] then return v end
 end
 core.GlowType = GlowType
-local ANIMATED = { proc = "PROC", lines = "PIXEL", sparkle = "AUTOCAST" }
+-- proc is drawn here like the dispel glow (the same flipbook the library uses, at the same size):
+-- through the library it cost ~30 KB of Lua per icon, and plates pre-build ~190 icons each
+local ANIMATED = { lines = "PIXEL", sparkle = "AUTOCAST" }
 
 local function ColorGlow(glow, color)
 	if glow.tex then glow.tex:SetVertexColor(color[1], color[2], color[3], 1); return end
@@ -514,11 +516,11 @@ local function AddGlow(button, color, size, glowType)
 		local tex = glow:CreateTexture(nil, "OVERLAY")
 		tex:SetAllPoints()
 		local pad
-		if look == "procloop" then
+		if look == "procloop" or look == "proc" then
 			-- the proc border's flipbook on one texture, so the client can show and hide it (dispel glow)
 			tex:SetAtlas("UI-HUD-ActionBar-Proc-Loop-Flipbook")
 			tex:SetDesaturated(true)
-			tex:SetBlendMode("ADD")
+			tex:SetBlendMode(look == "proc" and "BLEND" or "ADD")
 			pad = (s - size) / 2 + s * 0.2
 			local anim = tex:CreateAnimationGroup()
 			anim:SetLooping("REPEAT")

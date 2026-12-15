@@ -384,7 +384,8 @@ function lib.NativeGlow_Create(parent, template, shape, style)
     local pixel = CreateFrame("Frame", nil, glow)
     pixel:SetAllPoints()
     pixel.edges = {}
-    for edgeIndex = 1, 4 do
+    -- the moving edges only for the pixel style (16 objects a glow otherwise unused)
+    for edgeIndex = 1, style == "PIXEL" and 4 or 0 do
         local edge = {}
         edge.mask = pixel:CreateMaskTexture()
         edge.mask:SetTexture(NATIVE_GLOW_WHITE, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")

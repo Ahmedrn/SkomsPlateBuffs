@@ -569,8 +569,8 @@ local function SkinMasque(b, regions, size)
 	end
 	b.msq:SetSize(size, size)
 	group:AddButton(b.msq, regions, "Aura")
-	-- reskins at this size: in instances the frame's own size is secret, so AddButton's skin can be wrong
-	group:SetFrameSize(size, size, b.msq)
+	-- SetOnly: AddButton has just skinned it at this size; a second skin per icon doubled Masque's cost
+	group:SetFrameSize(size, size, b.msq, nil, true)
 end
 core.SkinMasque = SkinMasque
 

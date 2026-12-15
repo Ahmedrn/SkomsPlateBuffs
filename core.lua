@@ -685,7 +685,19 @@ function core.TimerColor(left, total)
 	return t[1], t[2], t[3]
 end
 
+-- /skpb perf: where icon building spends its time (ms) and Lua memory (KB)
+local perf = { sets = 0, setMs = 0, setKB = 0, buttons = 0, btnMs = 0, btnKB = 0, msqMs = 0, msqKB = 0, glowMs = 0, glowKB = 0 }
+core.perf = perf
+local function Mark() return debugprofilestop(), collectgarbage("count") end
+local function Add(key, t0, k0)
+	perf[key .. "Ms"] = perf[key .. "Ms"] + debugprofilestop() - t0
+	perf[key .. "KB"] = perf[key .. "KB"] + collectgarbage("count") - k0
+end
+core.PerfMark, core.PerfAdd = Mark, Add
+
 local function InitButton(button, color, size, glow, dispel)
+	local bt0, bk0 = Mark()
+	perf.buttons = perf.buttons + 1
 	if button.SetFlattensRenderLayers then button:SetFlattensRenderLayers(true) end
 	button:SetSize(size, size)
 	button:EnableMouse(false)
@@ -738,11 +750,16 @@ local function InitButton(button, color, size, glow, dispel)
 	local cx, cy = MasqueCountOffset()
 	stacks:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", cx, cy - 2)
 	button:SetApplicationCount(stacks)
+	local t0, k0 = Mark()
 	SkinMasque(button, { Icon = icon, Cooldown = cd }, size)
+	Add("msq", t0, k0)
 
+	t0, k0 = Mark()
 	local glowType = GlowType(glow)
 	if glowType then AddGlow(button, color, size, glowType) end
 	if dispel then AddDispelGlow(button, size) end
+	Add("glow", t0, k0)
+	Add("btn", bt0, bk0)
 end
 
 -- One spelling per filter, like MiniAuras: tokens sorted by name, a negation right after its token.
@@ -861,6 +878,8 @@ function core.WhereShown(e, id, kind)
 end
 
 local function BuildSet(side)
+	local st0, sk0 = core.PerfMark()
+	core.perf.sets = core.perf.sets + 1
 	local list = {}
 	local lay = SideLayout(side)
 	for k, groups in pairs(lay) do
@@ -875,6 +894,7 @@ local function BuildSet(side)
 			Print("could not build a row: %s", tostring(c))
 		end
 	end
+	core.PerfAdd("set", st0, sk0)
 	return list
 end
 

@@ -1836,6 +1836,13 @@ function core:SetupOptions()
 	SLASH_SKOMSPLATEBUFFS2 = "/skomsplatebuffs"
 	SlashCmdList.SKOMSPLATEBUFFS = function(msg)
 		msg = (msg or ""):lower()
+		if msg:match("^%s*perf") then
+			local p = core.perf
+			core.Print("plates built %d: %.0f ms, %.0f KB", p.sets, p.setMs, p.setKB)
+			core.Print("icons %d: %.0f ms, %.0f KB; Masque %.0f ms, %.0f KB; glows %.0f ms, %.0f KB",
+				p.buttons, p.btnMs, p.btnKB, p.msqMs, p.msqKB, p.glowMs, p.glowKB)
+			return
+		end
 		if msg:match("^%s*test") then core:ToggleTest(); RefreshAll(); return end
 		if msg:match("^%s*enemylists") then
 			local P = core.db.profile

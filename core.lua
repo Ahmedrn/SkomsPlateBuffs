@@ -78,7 +78,7 @@ core.defaultSettings = { profile = {
 	rowTop5 = Row { enabled = true, max = 4, size = 24, glow = "none", onlyMine = false, show = "all", cats = {} },
 	rowTop6 = Row { enabled = true, max = 4, size = 24, glow = "none", onlyMine = false, show = "all", cats = {} },
 	myDebuffs = {}, myDebuffHidden = {},
-	friendlyTopRowOnly = true, friendlyOffsetY = 6, friendlyMax = 4, friendlySize = 30, friendlyGlow = "pixel",
+	friendlyTopRowOnly = true, friendlyOffsetY = 6, friendlyMax = 4, friendlySize = 30, friendlyGlow = "none",
 	friendlyCats = { cc = true, root = true, interrupt = true, disarm = true, buff_def = true, buff_off = true, buff_other = true,
 		healing_reduction = true, immunity = true, shield = true, short = true, snare = true, speed = true,
 		tag_bigdef = true, tag_extdef = true, tag_important = true, tag_forms = true },

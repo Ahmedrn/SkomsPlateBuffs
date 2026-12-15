@@ -1838,7 +1838,7 @@ function core:SetupOptions()
 		msg = (msg or ""):lower()
 		if msg:match("^%s*perf") then
 			local p = core.perf
-			core.Print("plates built %d: %.0f ms, %.0f KB", p.sets, p.setMs, p.setKB)
+			core.Print("rows built: %.0f ms, %.0f KB; plates that had to build on the spot: %d", p.setMs, p.setKB, p.sync or 0)
 			core.Print("icons %d: %.0f ms, %.0f KB; Masque %.0f ms, %.0f KB; glows %.0f ms, %.0f KB",
 				p.buttons, p.btnMs, p.btnKB, p.msqMs, p.msqKB, p.glowMs, p.glowKB)
 			return

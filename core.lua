@@ -813,6 +813,7 @@ local function NewContainer(k, side, groups)
 end
 
 local layouts -- side -> rowKey -> groups
+local builtKey -- the layout the built containers match
 local sets = {} -- plate -> { enemy = {containers}, friend = {containers} }
 local warned = false
 
@@ -879,26 +880,65 @@ function core.WhereShown(e, id, kind)
 	return out
 end
 
+-- A plate's rows are built one row at a time (BuildStep), so spare sets can be made ahead in idle
+-- frames: a new plate then takes a ready set instead of building ~200 icons in one frame.
+local function NewBuild(side)
+	local lay, keys = SideLayout(side), {}
+	for k in pairs(lay) do keys[#keys + 1] = k end
+	return { lay = lay, keys = keys, i = 0, list = {}, side = side, key = builtKey }
+end
+
+local function BuildStep(b) -- builds one row; true once the set is complete
+	b.i = b.i + 1
+	local k = b.keys[b.i]
+	if not k then return true end
+	local st0, sk0
+	if core.PerfMark then st0, sk0 = core.PerfMark() end
+	local groups, list = b.lay[k], b.list
+	if k == "interruptRow" then list.interruptRow = groups; groups = nil end
+	local ok, c = true, nil
+	if groups then ok, c = pcall(NewContainer, k, b.side, groups) end
+	if ok and c then c.rowKey = k end
+	if ok and c then
+		list[#list + 1] = c
+	elseif not ok and not warned then
+		warned = true
+		Print("could not build a row: %s", tostring(c))
+	end
+	if st0 then core.PerfAdd("set", st0, sk0) end
+	return b.i >= #b.keys
+end
+
 local function BuildSet(side)
-	local st0, sk0 = core.PerfMark()
-	core.perf.sets = core.perf.sets + 1
-	local list = {}
-	local lay = SideLayout(side)
-	for k, groups in pairs(lay) do
-		if k == "interruptRow" then list.interruptRow = groups; groups = nil end
-		local ok, c = true, nil
-		if groups then ok, c = pcall(NewContainer, k, side, groups) end
-		if ok and c then c.rowKey = k end
-		if ok and c then
-			list[#list + 1] = c
-		elseif not ok and not warned then
-			warned = true
-			Print("could not build a row: %s", tostring(c))
+	local b = NewBuild(side)
+	while not BuildStep(b) do end
+	return b.list
+end
+
+local SPARE = 2
+local spare, partial = { enemy = {}, friend = {} }, {}
+local function TakeSet(side)
+	local list = table.remove(spare[side])
+	if list then return list end
+	if core.perf then core.perf.sync = (core.perf.sync or 0) + 1 end
+	return BuildSet(side)
+end
+local function DropSpares() spare, partial = { enemy = {}, friend = {} }, {} end
+local builder = CreateFrame("Frame")
+builder:SetScript("OnUpdate", function()
+	if not P or not layouts then return end
+	for _, side in ipairs({ "enemy", "friend" }) do
+		if #spare[side] < SPARE then
+			local b = partial[side]
+			if not b or b.key ~= builtKey then b = NewBuild(side); partial[side] = b end
+			if BuildStep(b) then
+				spare[side][#spare[side] + 1] = b.list
+				partial[side] = nil
+			end
+			return -- one row a frame
 		end
 	end
-	core.PerfAdd("set", st0, sk0)
-	return list
-end
+end)
 
 local function AnchorFrame(plate)
 	local uf = plate.UnitFrame
@@ -937,7 +977,7 @@ function core:Attach(unit)
 	if not set then set = {}; sets[plate] = set end
 	HideSet(set[friendly and "enemy" or "friend"])
 	if not Shown(unit, friendly and not IsSecret(assist)) then HideSet(set[side]); return end
-	set[side] = set[side] or BuildSet(side)
+	set[side] = set[side] or TakeSet(side)
 	local anchor = AnchorFrame(plate)
 	set.side, set.anchor, set.unit, set.plate = side, anchor, unit, plate
 	if set.kick then set.kick:Hide(); set.kickToken = (set.kickToken or 0) + 1 end
@@ -1126,7 +1166,6 @@ local SKIN_KEYS = { "cooldownSize", "stackSize", "showCooldown", "iconSize",
 	"decimalThreshold", "timerColorByTime", "timerYellowAt",
 	"timerOrangeAt", "timerRedAt", "timerColors", "dispelGlow", "dispelGlowScope", "dispelGlowType", "dispelGlowColor",
 	"topSpacing", "sideSpacing" }
-local builtKey
 local function BuildKey()
 	local out = {}
 	for _, side in ipairs({ "enemy", "friend" }) do
@@ -1159,6 +1198,7 @@ function core:ResetSideRows()
 		for _, set in pairs(sets) do HideSet(set.enemy); HideSet(set.friend) end
 		sets = {}
 		builtKey = key
+		DropSpares()
 	else
 		-- same containers: only their offsets may have changed (Attach below re-anchors them)
 		for _, set in pairs(sets) do
